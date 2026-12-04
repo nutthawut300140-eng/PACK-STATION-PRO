@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/flag-icon-css/6.6.6/css/flag-icons.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
   <style>
     :root {
@@ -1601,6 +1602,91 @@
       z-index: 999999;
       pointer-events: none;
     }
+
+    /* ── BILL TIMELINE LINE CHART CARD ── */
+    .chart-card {
+      margin-top: 18px;
+    }
+
+    .peak-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(135deg, #fffbeb, #fef3c7);
+      border: 1.5px solid #f59e0b;
+      color: #92400e;
+      border-radius: 20px;
+      padding: 5px 13px;
+      font-size: .8rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .chart-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 260px;
+    }
+
+    @media (min-width: 900px) {
+      .chart-canvas-wrap {
+        height: 310px;
+      }
+    }
+
+    .chart-insights {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+    }
+
+    @media (min-width: 680px) {
+      .chart-insights {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .insight-pill {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 13px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .insight-pill.peak {
+      background: #fffbeb;
+      border-color: #fcd34d;
+    }
+
+    .insight-ico {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .92rem;
+      flex-shrink: 0;
+    }
+
+    .insight-lbl {
+      font-size: .72rem;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .insight-val {
+      font-size: .92rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 1px;
+    }
   </style>
 </head>
 
@@ -1816,6 +1902,56 @@
         </section>
 
       </div>
+
+      <!-- CARD 3: กราฟเส้นวิเคราะห์รอบบิล & ช่วงพีคประจำวัน -->
+      <section class="card chart-card" id="billChartCard">
+        <div class="card-hdr">
+          <div class="card-title-wrap">
+            <div class="card-ico"><i class="fa-solid fa-chart-line"></i></div>
+            <div class="card-title" data-i18n="chartTitle">กราฟภาพรวมรอบบิลตามเวลา</div>
+          </div>
+          <div class="peak-badge" id="peakBadge" style="display:none;"></div>
+        </div>
+
+        <div id="chartEmptyState" class="empty-state" style="padding:28px 16px;">
+          <span class="e-ico">📈</span>
+          <div data-i18n="chartEmpty">ยังไม่มีข้อมูลสำหรับแสดงกราฟในวันที่เลือก</div>
+        </div>
+
+        <div class="chart-canvas-wrap" id="chartCanvasWrap" style="display:none;">
+          <canvas id="billLineChart"></canvas>
+        </div>
+
+        <div class="chart-insights" id="chartInsights" style="display:none;">
+          <div class="insight-pill">
+            <div class="insight-ico" style="background:var(--blue-bg);color:var(--blue);">
+              <i class="fa-regular fa-clock"></i>
+            </div>
+            <div>
+              <div class="insight-lbl" data-i18n="insWorkSpan">ช่วงเวลาบิลเข้า (แรก – ล่าสุด)</div>
+              <div class="insight-val" id="insWorkSpanVal">—</div>
+            </div>
+          </div>
+          <div class="insight-pill">
+            <div class="insight-ico" style="background:var(--green-bg);color:var(--green);">
+              <i class="fa-solid fa-gauge-high"></i>
+            </div>
+            <div>
+              <div class="insight-lbl" data-i18n="insAvgPerRound">เฉลี่ยต่อรอบ</div>
+              <div class="insight-val" id="insAvgVal">—</div>
+            </div>
+          </div>
+          <div class="insight-pill peak">
+            <div class="insight-ico" style="background:#fef3c7;color:#d97706;">
+              <i class="fa-solid fa-fire"></i>
+            </div>
+            <div>
+              <div class="insight-lbl" data-i18n="insPeakRound">รอบที่พีคที่สุด</div>
+              <div class="insight-val" id="insPeakVal">—</div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -1988,6 +2124,7 @@
     let _detailTab = 'prov';
     let _provBreakdown = {};
     let _onlineBreakdown = {};
+    let _billChartInstance = null;
 
     let custCarrierMap = {};
     let _productCatalog = null;
@@ -2072,6 +2209,15 @@
         lookupUnit: 'รายการ',
         lookupFirst50: 'แสดง 50 รายการแรก',
         lookupRefreshed: 'อัปเดตข้อมูลล่าสุดแล้ว',
+        chartTitle: 'กราฟภาพรวมรอบบิลตามเวลา',
+        chartEmpty: 'ยังไม่มีข้อมูลสำหรับแสดงกราฟในวันที่เลือก',
+        chartTotalLine: 'รวมทั้งหมด',
+        chartPeakTag: '🔥 พีคสุด',
+        insWorkSpan: 'ช่วงเวลาบิลเข้า (แรก – ล่าสุด)',
+        insAvgPerRound: 'เฉลี่ยต่อรอบ',
+        insPeakRound: 'รอบที่พีคที่สุด',
+        hrUnit: 'ชม.',
+        minUnit: 'นาที',
       },
       my: {
         appTitle: '📦 PACK STATION PRO',
@@ -2148,6 +2294,15 @@
         lookupUnit: 'ခု',
         lookupFirst50: 'ပထမ 50 ခု ပြသထားသည်',
         lookupRefreshed: 'နောက်ဆုံးအချက်အလက် အပ်ဒိတ်လုပ်ပြီးပါပြီ',
+        chartTitle: 'အချိန်အလိုက် ဘေလ်အရေအတွက် ဂရပ်',
+        chartEmpty: 'ရွေးချယ်ထားသောနေ့တွင် ဂရပ်ပြသရန် အချက်အလက် မရှိသေးပါ',
+        chartTotalLine: 'စုစုပေါင်း',
+        chartPeakTag: '🔥 အများဆုံး',
+        insWorkSpan: 'ဘေလ်ဝင်ချိန် (ပထမ – နောက်ဆုံး)',
+        insAvgPerRound: 'တစ်ကြိမ်ပျမ်းမျှ',
+        insPeakRound: 'အများဆုံးအကြိမ်',
+        hrUnit: 'နာရီ',
+        minUnit: 'မိနစ်',
       }
     };
 
@@ -2584,6 +2739,7 @@
       if (rows.length === 0) {
         container.innerHTML = `<div class="empty-state"><span class="e-ico">📭</span><div>${_escHtml(L.emptyRounds)}</div></div>`;
         footer.style.display = 'none';
+        renderBillChart(data);
         return;
       }
 
@@ -2636,6 +2792,202 @@
         `${L.footerTotal} ${data.totalRounds} ${L.roundUnit} · ${L.thProv} ${data.totalProvincial || 0} · ${L.thOnline} ${data.totalOnline || 0}`;
       document.getElementById('historyFooterRight').textContent =
         `${(data.totalBills || 0).toLocaleString()} ${L.billUnit}`;
+
+      renderBillChart(data);
+    }
+
+    /* ── Daily Bill Timeline Line Chart & Peak Analysis ── */
+    function _parseTimeToMinutes(t) {
+      if (!t || !String(t).includes(':')) return null;
+      const [h, m] = String(t).split(':').map(Number);
+      if (isNaN(h) || isNaN(m)) return null;
+      return h * 60 + m;
+    }
+
+    function renderBillChart(data) {
+      const L = LANG[currentLang];
+      const rows = (data && data.rows) ? data.rows : [];
+      const emptyEl = document.getElementById('chartEmptyState');
+      const wrapEl = document.getElementById('chartCanvasWrap');
+      const insEl = document.getElementById('chartInsights');
+      const peakBadge = document.getElementById('peakBadge');
+
+      if (_billChartInstance) {
+        _billChartInstance.destroy();
+        _billChartInstance = null;
+      }
+
+      if (rows.length === 0) {
+        if (emptyEl) emptyEl.style.display = 'block';
+        if (wrapEl) wrapEl.style.display = 'none';
+        if (insEl) insEl.style.display = 'none';
+        if (peakBadge) peakBadge.style.display = 'none';
+        return;
+      }
+
+      if (emptyEl) emptyEl.style.display = 'none';
+      if (wrapEl) wrapEl.style.display = 'block';
+      if (insEl) insEl.style.display = 'grid';
+
+      // เรียงตามเวลา (หรือรอบที่) จากเช้าไปเย็น
+      const sorted = [...rows].sort((a, b) => {
+        const ma = _parseTimeToMinutes(a.time);
+        const mb = _parseTimeToMinutes(b.time);
+        if (ma !== null && mb !== null && ma !== mb) return ma - mb;
+        return (a.roundNo || 0) - (b.roundNo || 0);
+      });
+
+      // หารอบที่พีคที่สุด (จำนวนบิลรวมสูงสุด)
+      let peakIdx = 0;
+      sorted.forEach((r, idx) => {
+        if ((r.billCount || 0) > (sorted[peakIdx].billCount || 0)) peakIdx = idx;
+      });
+      const peakItem = sorted[peakIdx];
+
+      if (peakBadge) {
+        peakBadge.style.display = 'inline-flex';
+        peakBadge.textContent = `${L.chartPeakTag}: ${L.roundPrefix} ${peakItem.roundNo} (${peakItem.time}) · ${peakItem.billCount} ${L.billUnit}`;
+      }
+
+      // คำนวณช่วงเวลาทำงาน (บิลแรก → บิลล่าสุด)
+      const firstT = sorted[0].time || '—';
+      const lastT = sorted[sorted.length - 1].time || '—';
+      const firstM = _parseTimeToMinutes(firstT);
+      const lastM = _parseTimeToMinutes(lastT);
+      let spanText = sorted.length === 1 ? `${firstT} ${L.timeSuffix}` : `${firstT} – ${lastT}`;
+      if (sorted.length > 1 && firstM !== null && lastM !== null && lastM >= firstM) {
+        const diff = lastM - firstM;
+        const hrs = Math.floor(diff / 60);
+        const mins = diff % 60;
+        const dur = hrs > 0 ? `${hrs} ${L.hrUnit} ${mins} ${L.minUnit}` : `${mins} ${L.minUnit}`;
+        spanText += ` (${dur})`;
+      }
+
+      const avg = ((data.totalBills || 0) / sorted.length).toFixed(1);
+      document.getElementById('insWorkSpanVal').textContent = spanText;
+      document.getElementById('insAvgVal').textContent = `${avg} ${L.billUnit} / ${L.roundUnit}`;
+      document.getElementById('insPeakVal').textContent = `${L.roundPrefix} ${peakItem.roundNo} · ${peakItem.time} (${peakItem.billCount} ${L.billUnit})`;
+
+      if (typeof Chart === 'undefined') return;
+
+      const labels = sorted.map(r => `${L.roundPrefix}${r.roundNo} (${r.time || '-'})`);
+      const totalData = sorted.map(r => r.billCount || 0);
+      const provData = sorted.map(r => r.provincial || 0);
+      const onlineData = sorted.map(r => r.online || 0);
+
+      const pointRadii = sorted.map((_, idx) => idx === peakIdx ? 8 : 4.5);
+      const pointColors = sorted.map((_, idx) => idx === peakIdx ? '#f59e0b' : '#e63946');
+      const pointBorderColors = sorted.map((_, idx) => idx === peakIdx ? '#92400e' : '#ffffff');
+
+      const ctx = document.getElementById('billLineChart').getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 0, 280);
+      grad.addColorStop(0, 'rgba(230, 57, 70, 0.22)');
+      grad.addColorStop(1, 'rgba(230, 57, 70, 0.01)');
+
+      _billChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: L.chartTotalLine,
+              data: totalData,
+              borderColor: '#e63946',
+              backgroundColor: grad,
+              borderWidth: 3,
+              fill: true,
+              tension: 0.32,
+              pointRadius: pointRadii,
+              pointHoverRadius: 9,
+              pointBackgroundColor: pointColors,
+              pointBorderColor: pointBorderColors,
+              pointBorderWidth: 2
+            },
+            {
+              label: L.lblProv,
+              data: provData,
+              borderColor: '#2563eb',
+              backgroundColor: 'transparent',
+              borderWidth: 2,
+              borderDash: [5, 4],
+              tension: 0.3,
+              pointRadius: 3.5,
+              pointHoverRadius: 6,
+              pointBackgroundColor: '#2563eb'
+            },
+            {
+              label: L.lblOnline,
+              data: onlineData,
+              borderColor: '#7c3aed',
+              backgroundColor: 'transparent',
+              borderWidth: 2,
+              borderDash: [5, 4],
+              tension: 0.3,
+              pointRadius: 3.5,
+              pointHoverRadius: 6,
+              pointBackgroundColor: '#7c3aed'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                usePointStyle: true,
+                boxWidth: 8,
+                font: { family: "'Sarabun', 'Noto Sans Myanmar', sans-serif", size: 12, weight: '700' }
+              }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(26, 26, 46, 0.94)',
+              padding: 11,
+              cornerRadius: 10,
+              titleFont: { family: "'Sarabun', 'Noto Sans Myanmar', sans-serif", size: 13, weight: '800' },
+              bodyFont: { family: "'Sarabun', 'Noto Sans Myanmar', sans-serif", size: 12 },
+              callbacks: {
+                title: items => {
+                  const idx = items[0].dataIndex;
+                  const r = sorted[idx];
+                  const pk = idx === peakIdx ? `  ${L.chartPeakTag}` : '';
+                  return `${L.roundPrefix} ${r.roundNo} · ${r.time} ${L.timeSuffix}${pk}`;
+                },
+                afterBody: items => {
+                  const r = sorted[items[0].dataIndex];
+                  const extra = [];
+                  if (r.provDetail) extra.push(`🚚 ${r.provDetail}`);
+                  if (r.onlineDetail) extra.push(`🛒 ${r.onlineDetail}`);
+                  if (r.receiver) extra.push(`👤 ${r.receiver}`);
+                  return extra;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                precision: 0,
+                font: { family: "'Sarabun', sans-serif", size: 11, weight: '700' },
+                color: '#64748b'
+              },
+              grid: { color: '#f1f5f9' }
+            },
+            x: {
+              ticks: {
+                font: { family: "'Sarabun', sans-serif", size: 11, weight: '700' },
+                color: '#475569',
+                maxRotation: 35,
+                minRotation: 0
+              },
+              grid: { display: false }
+            }
+          }
+        }
+      });
     }
 
     /* ── Delete Round ── */
