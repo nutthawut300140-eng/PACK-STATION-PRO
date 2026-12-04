@@ -1697,3 +1697,237 @@ function getProductCatalog() {
     return { headers: [], rows: [], error: 'โหลดข้อมูลไม่สำเร็จ: ' + e.message };
   }
 }
+
+
+// ============================================================
+// ระบบบันทึกรอบบิล (แท็บใหม่: รอบบิล)
+// โครงสร้างคอลัมน์ (ตรงกับสมุดจดจริง + รายละเอียดแยกสาย/ขนส่ง):
+//   A(1)=วันที่            B(2)=รอบที่               C(3)=ขนส่งต่างจังหวัด
+//   D(4)=ขนส่งออนไลน์     E(5)=รวมบิล               F(6)=เวลารับ-ส่ง
+//   G(7)=ผู้รับ-ส่งเอกสาร   H(8)=หมายเหตุ             I(9)=เวลาบันทึกจริง
+//   J(10)=รายละเอียดต่างจังหวัด   K(11)=รายละเอียดออนไลน์
+// ============================================================
+const BILL_SHEET_NAME = 'รอบบิล';
+
+function _getOrCreateBillSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(BILL_SHEET_NAME);
+  if (!sheet) sheet = ss.insertSheet(BILL_SHEET_NAME);
+  if (sheet.getLastRow() === 0) {
+    const hdr = sheet.getRange(1, 1, 1, 11);
+    hdr.setValues([[
+      'วันที่',
+      'รอบที่',
+      'ขนส่งต่างจังหวัด',
+      'ขนส่งออนไลน์',
+      'รวมบิล',
+      'เวลารับ-ส่ง',
+      'ผู้รับ-ส่งเอกสาร',
+      'หมายเหตุ',
+      'เวลาบันทึกจริง',
+      'รายละเอียดต่างจังหวัด',
+      'รายละเอียดออนไลน์'
+    ]]);
+    hdr.setFontWeight('bold');
+    hdr.setBackground('#fef2f2');
+    hdr.setFontColor('#991b1b');
+    sheet.setFrozenRows(1);
+  } else if (!sheet.getRange(1, 10).getValue()) {
+    // อัปเดตหัวคอลัมน์ J-K อัตโนมัติสำหรับชีตที่มี 9 คอลัมน์เดิมอยู่แล้ว
+    const extraHdr = sheet.getRange(1, 10, 1, 2);
+    extraHdr.setValues([['รายละเอียดต่างจังหวัด', 'รายละเอียดออนไลน์']]);
+    extraHdr.setFontWeight('bold');
+    extraHdr.setBackground('#fef2f2');
+    extraHdr.setFontColor('#991b1b');
+  }
+  return sheet;
+}
+
+function _formatSheetDate(raw) {
+  if (raw instanceof Date && !isNaN(raw)) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${pad(raw.getDate())}/${pad(raw.getMonth() + 1)}/${raw.getFullYear()}`;
+  }
+  return String(raw || '').trim();
+}
+
+function _formatSheetTime(raw) {
+  if (raw instanceof Date && !isNaN(raw)) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${pad(raw.getHours())}:${pad(raw.getMinutes())}`;
+  }
+  return String(raw || '').trim();
+}
+
+function getBillRounds(dateStr) {
+  try {
+    const tz = Session.getScriptTimeZone();
+    if (!dateStr) {
+      dateStr = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy');
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName(BILL_SHEET_NAME);
+    if (!sheet || sheet.getLastRow() < 2) {
+      return {
+        dateStr, totalRounds: 0, totalProvincial: 0, totalOnline: 0,
+        totalBills: 0, latestTime: '—', nextRound: 1, rows: []
+      };
+    }
+
+    const data = sheet.getDataRange().getValues();
+    const rows = [];
+    let totalProvincial = 0;
+    let totalOnline = 0;
+    let totalBills = 0;
+    let maxRound = 0;
+
+    for (let i = 1; i < data.length; i++) {
+      const rowDate = _formatSheetDate(data[i][0]);
+      if (rowDate !== dateStr) continue;
+
+      const roundNo = Number(data[i][1]) || (rows.length + 1);
+      const provincial = Number(data[i][2]) || 0;
+      const online = Number(data[i][3]) || 0;
+      const billCount = Number(data[i][4]) || (provincial + online);
+      const timeStr = _formatSheetTime(data[i][5]);
+      const receiver = String(data[i][6] || '').trim();
+      const note = String(data[i][7] || '').trim();
+      const savedAt = data[i][8] instanceof Date
+        ? Utilities.formatDate(data[i][8], tz, 'dd/MM/yyyy HH:mm:ss')
+        : String(data[i][8] || '').trim();
+      const provDetail = String(data[i][9] || '').trim();
+      const onlineDetail = String(data[i][10] || '').trim();
+
+      totalProvincial += provincial;
+      totalOnline += online;
+      totalBills += billCount;
+      if (roundNo > maxRound) maxRound = roundNo;
+
+      rows.push({
+        rowIndex: i + 1,
+        date: rowDate,
+        roundNo,
+        provincial,
+        online,
+        billCount,
+        time: timeStr,
+        receiver,
+        note,
+        savedAt,
+        provDetail,
+        onlineDetail
+      });
+    }
+
+    const latestTime = rows.length > 0 ? (rows[rows.length - 1].time || '—') : '—';
+    return {
+      dateStr,
+      totalRounds: rows.length,
+      totalProvincial,
+      totalOnline,
+      totalBills,
+      latestTime,
+      nextRound: maxRound + 1,
+      rows
+    };
+  } catch (e) {
+    return {
+      dateStr: dateStr || '', totalRounds: 0, totalProvincial: 0, totalOnline: 0,
+      totalBills: 0, latestTime: '—', nextRound: 1, rows: [], error: e.message
+    };
+  }
+}
+
+function saveBillRound(payload) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+    const tz = Session.getScriptTimeZone();
+    const now = new Date();
+    const dateStr = (payload && payload.dateStr) ? String(payload.dateStr).trim() : Utilities.formatDate(now, tz, 'dd/MM/yyyy');
+    const timeStr = (payload && payload.time) ? String(payload.time).trim() : Utilities.formatDate(now, tz, 'HH:mm');
+    const provincial = Math.max(0, Number(payload && payload.provincial) || 0);
+    const online = Math.max(0, Number(payload && payload.online) || 0);
+    const billCount = provincial + online;
+    const receiver = String((payload && payload.receiver) || '').trim();
+    const note = String((payload && payload.note) || '').trim();
+    const provDetail = String((payload && payload.provDetail) || '').trim();
+    const onlineDetail = String((payload && payload.onlineDetail) || '').trim();
+
+    if (billCount <= 0) {
+      throw new Error('กรุณาระบุจำนวนบิลอย่างน้อย 1 ช่อง (ต่างจังหวัด หรือ ออนไลน์)');
+    }
+
+    const sheet = _getOrCreateBillSheet();
+    let maxRound = 0;
+    const lastRow = sheet.getLastRow();
+    if (lastRow >= 2) {
+      const existing = sheet.getRange(2, 1, lastRow - 1, 2).getValues();
+      for (let i = 0; i < existing.length; i++) {
+        if (_formatSheetDate(existing[i][0]) === dateStr) {
+          const rNo = Number(existing[i][1]) || 0;
+          if (rNo > maxRound) maxRound = rNo;
+        }
+      }
+    }
+
+    const roundNo = maxRound + 1;
+    const savedAt = Utilities.formatDate(now, tz, 'dd/MM/yyyy HH:mm:ss');
+    const targetRow = lastRow + 1;
+
+    sheet.getRange(targetRow, 1, 1, 1).setNumberFormat('@');
+    sheet.getRange(targetRow, 6, 1, 1).setNumberFormat('@');
+    sheet.getRange(targetRow, 9, 1, 1).setNumberFormat('@');
+    sheet.getRange(targetRow, 1, 1, 11).setValues([[
+      dateStr,
+      roundNo,
+      provincial,
+      online,
+      billCount,
+      timeStr,
+      receiver,
+      note,
+      savedAt,
+      provDetail,
+      onlineDetail
+    ]]);
+
+    return {
+      success: true,
+      roundNo,
+      dateStr,
+      provincial,
+      online,
+      billCount,
+      time: timeStr,
+      receiver,
+      note,
+      savedAt,
+      provDetail,
+      onlineDetail
+    };
+  } catch (e) {
+    throw new Error('บันทึกไม่สำเร็จ: ' + e.message);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteBillRound(rowIndex) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+    const idx = Number(rowIndex);
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BILL_SHEET_NAME);
+    if (!sheet || idx < 2 || idx > sheet.getLastRow()) {
+      throw new Error('ไม่พบแถวข้อมูลที่ต้องการลบ');
+    }
+    sheet.deleteRow(idx);
+    return { success: true };
+  } catch (e) {
+    throw new Error('ลบข้อมูลไม่สำเร็จ: ' + e.message);
+  } finally {
+    lock.releaseLock();
+  }
+}
