@@ -1,0 +1,4693 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap"rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/flag-icon-css/6.6.6/css/flag-icons.min.css">
+
+
+  <style>
+    :root {
+      --red: #e63946;
+      --red-dark: #c1121f;
+      --red-deeper: #8b0000;
+      --red-light: #fff0f1;
+      --red-glow: rgba(230, 57, 70, 0.18);
+      --white: #ffffff;
+      --bg: #f5f6f8;
+      --border: #e8eaee;
+      --border-red: rgba(230, 57, 70, 0.22);
+      --text: #1a1a2e;
+      --text-sub: #6b7280;
+      --text-muted: #b0b8c4;
+      --green: #16a34a;
+      --green-bg: #f0fdf4;
+      --blue: #2563eb;
+      --blue-bg: #eff6ff;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --sidebar-w: 270px;
+      --topbar-h: 64px;
+      --font: 'Sarabun', 'TH Sarabun New', sans-serif;
+      --shadow-sm: 0 1px 4px rgba(0, 0, 0, .06), 0 4px 16px rgba(0, 0, 0, .04);
+      --shadow-md: 0 4px 24px rgba(0, 0, 0, .09);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
+
+    body {
+      font-family: var(--font);
+      font-size: 16px;
+      color: var(--text);
+      background: var(--bg);
+      min-height: 100vh;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    @keyframes gradShift {
+
+      0%,
+      100% {
+        background-position: 0% 50%
+      }
+
+      50% {
+        background-position: 100% 50%
+      }
+    }
+
+    @keyframes floatOrb {
+      from {
+        transform: translateY(0) scale(1)
+      }
+
+      to {
+        transform: translateY(-18px) scale(1.08)
+      }
+    }
+
+    @keyframes pulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(230, 57, 70, .15)
+      }
+
+      70% {
+        box-shadow: 0 0 0 12px rgba(230, 57, 70, 0)
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(230, 57, 70, 0)
+      }
+    }
+
+    @keyframes shine {
+      0% {
+        left: -100%
+      }
+
+      15% {
+        left: 200%
+      }
+
+      100% {
+        left: 200%
+      }
+    }
+
+    @keyframes blink {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 3px rgba(22, 163, 74, .18)
+      }
+
+      50% {
+        box-shadow: 0 0 0 6px rgba(22, 163, 74, .04)
+      }
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: scale(.92) translateY(8px)
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0)
+      }
+    }
+
+    @keyframes fall {
+      0% {
+        opacity: 1;
+        transform: translateY(-10vh) rotate(0deg)
+      }
+
+      100% {
+        opacity: 0;
+        transform: translateY(100vh) rotate(720deg)
+      }
+    }
+
+    .section-card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      transition: box-shadow .25s, transform .25s;
+      position: relative;
+      animation: fadeUp .35s ease both;
+    }
+
+    .section-card:hover {
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+    }
+
+    .section-card:hover .icon-wrap {
+      transform: scale(1.12) rotate(5deg);
+    }
+
+    .section-card:nth-child(1) {
+      animation-delay: .00s
+    }
+
+    .section-card:nth-child(2) {
+      animation-delay: .06s
+    }
+
+    .section-card:nth-child(3) {
+      animation-delay: .12s
+    }
+
+    .section-card:nth-child(4) {
+      animation-delay: .18s
+    }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-wrap {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, var(--red-dark), var(--red));
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: .78rem;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px var(--red-glow);
+      transition: transform .3s cubic-bezier(.34, 1.56, .64, 1);
+    }
+
+    .form-control,
+    .form-select {
+      font-family: var(--font);
+      font-size: 1rem;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 13px;
+      background: var(--white);
+      color: var(--text);
+      width: 100%;
+      transition: border-color .2s, box-shadow .2s, transform .2s;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+      outline: none;
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(230, 57, 70, .12);
+      transform: translateY(-1px);
+    }
+
+    .form-select option {
+      font-family: var(--font);
+    }
+
+    .field-label {
+      font-size: .78rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .iv-hint {
+      font-size: .75rem;
+      color: var(--text-muted);
+      margin-top: 5px;
+      display: block;
+    }
+
+    .customer-row {
+      margin-bottom: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1.5px dashed var(--border-red);
+    }
+
+    .customer-input-group {
+      display: flex;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      transition: border-color .2s, box-shadow .2s;
+      background: var(--white);
+    }
+
+    .customer-input-group:focus-within {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, .1);
+    }
+
+    .customer-prefix {
+      background: linear-gradient(135deg, #1e40af, var(--blue));
+      color: #fff;
+      font-weight: 800;
+      font-size: .82rem;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+      font-family: var(--font);
+    }
+
+    .customer-input {
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      flex: 1;
+      font-size: 1rem;
+      font-weight: 600;
+      padding: 9px 12px;
+      min-width: 0;
+      outline: none;
+      font-family: var(--font);
+      background: transparent;
+      color: var(--text);
+    }
+
+    .customer-input::placeholder {
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .iv-qty-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .iv-block {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .qty-block {
+      width: 84px;
+      flex-shrink: 0;
+    }
+
+    .iv-input-group {
+      display: flex;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      transition: border-color .2s, box-shadow .2s;
+      background: var(--white);
+    }
+
+    .iv-input-group:focus-within {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(230, 57, 70, .12);
+    }
+
+    .iv-prefix {
+      background: linear-gradient(135deg, var(--red-dark), var(--red));
+      color: #fff;
+      font-weight: 800;
+      font-size: 1rem;
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      letter-spacing: 1px;
+      flex-shrink: 0;
+    }
+
+    .iv-input {
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      flex: 1;
+      min-width: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      padding: 9px 10px;
+      outline: none;
+      font-family: var(--font);
+      background: transparent;
+      color: var(--text);
+    }
+
+    .iv-input::placeholder {
+      letter-spacing: 0;
+      color: var(--text-muted);
+      font-size: .9rem;
+      font-weight: 400;
+    }
+
+    .qty-display {
+      background: var(--red-light);
+      border: 1.5px solid var(--border-red);
+      border-radius: var(--radius-sm);
+      padding: 6px 4px;
+      text-align: center;
+      margin-bottom: 5px;
+    }
+
+    .qty-number {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--red);
+      line-height: 1;
+      display: block;
+    }
+
+    .qty-unit {
+      font-size: .62rem;
+      color: var(--red-dark);
+      font-weight: 700;
+      display: block;
+      margin-top: 1px;
+    }
+
+    .qty-input {
+      text-align: center;
+      font-weight: 700;
+      padding: 7px 4px !important;
+    }
+
+    .carrier-search-wrap {
+      position: relative;
+    }
+
+    .carrier-dropdown {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      z-index: 999;
+      background: var(--white);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, .12);
+      max-height: 240px;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .carrier-dropdown.show {
+      display: block;
+    }
+
+    .c-opt-group {
+      padding: 7px 14px 4px;
+      font-size: .7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      text-transform: uppercase;
+      letter-spacing: .8px;
+    }
+
+    .c-opt {
+      padding: 10px 14px;
+      cursor: pointer;
+      font-size: .96rem;
+      border-bottom: 1px solid #f3f4f6;
+      transition: background .1s;
+      color: var(--text);
+      font-family: var(--font);
+    }
+
+    .c-opt:hover {
+      background: var(--red-light);
+    }
+
+    .c-opt:last-child {
+      border-bottom: none;
+    }
+
+    .box-row {
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-bottom: 9px;
+      position: relative;
+      transition: border-color .2s, box-shadow .2s;
+      animation: fadeUp .3s ease;
+    }
+
+    .box-row:focus-within {
+      border-color: var(--border-red);
+      box-shadow: 0 0 0 3px rgba(230, 57, 70, .06);
+    }
+
+    .box-row-grid {
+      display: grid;
+      grid-template-columns: 1fr 72px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .remove-btn {
+      position: absolute;
+      top: -9px;
+      right: -9px;
+      color: var(--red);
+      background: var(--white);
+      border-radius: 50%;
+      font-size: 1.2rem;
+      cursor: pointer;
+      border: 2px solid var(--white);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
+      z-index: 5;
+      transition: transform .15s;
+    }
+
+    .remove-btn:active {
+      transform: scale(.88);
+    }
+
+    .custom-size-wrap {
+      display: none;
+      margin-top: 8px;
+    }
+
+    .custom-size-wrap.show {
+      display: block;
+    }
+
+    .add-box-btn {
+      border: 1.5px dashed rgba(230, 57, 70, .3);
+      border-radius: var(--radius-sm);
+      padding: 9px;
+      background: transparent;
+      color: var(--red);
+      font-family: var(--font);
+      font-size: .95rem;
+      font-weight: 700;
+      width: 100%;
+      cursor: pointer;
+      transition: all .18s;
+    }
+
+    .add-box-btn:hover {
+      background: var(--red-light);
+      border-color: var(--red);
+    }
+
+    .photo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .photo-item {
+      position: relative;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      border: 2px solid var(--green);
+      box-shadow: 0 2px 10px rgba(22, 163, 74, .15);
+      animation: fadeUp .22s ease;
+    }
+
+    .photo-item img {
+      width: 100%;
+      height: 100px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-badge {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(transparent, rgba(0, 0, 0, .7));
+      color: #fff;
+      font-size: .55rem;
+      padding: 14px 5px 4px;
+      font-weight: 700;
+      word-break: break-all;
+    }
+
+    .photo-del {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      background: rgba(220, 53, 69, .88);
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 22px;
+      height: 22px;
+      font-size: .6rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .photo-add-btn {
+      border: 2px dashed rgba(230, 57, 70, .3);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      text-align: center;
+      background: var(--red-light);
+      cursor: pointer;
+      transition: all .18s;
+      animation: pulse 2.5s infinite;
+    }
+
+    .photo-add-btn:hover {
+      animation: none;
+      background: #ffe4e6;
+      border-style: solid;
+    }
+
+    .photo-add-btn .cam-icon {
+      font-size: 2rem;
+      color: var(--red);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .photo-add-btn .cam-lbl {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      display: block;
+    }
+
+    .photo-add-btn .cam-sub {
+      font-size: .8rem;
+      color: var(--text-sub);
+      display: block;
+      margin-top: 2px;
+    }
+
+    .photo-count-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--green-bg);
+      border: 1px solid rgba(22, 163, 74, .25);
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: .82rem;
+      font-weight: 700;
+      color: var(--green);
+    }
+
+    .btn-submit {
+      background: linear-gradient(135deg, var(--red-dark), var(--red));
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 15px;
+      color: #fff;
+      font-family: var(--font);
+      font-weight: 800;
+      font-size: 1.05rem;
+      width: 100%;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(230, 57, 70, .3);
+      transition: transform .2s, box-shadow .2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-submit::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .3), transparent);
+      transform: skewX(-20deg);
+      animation: shine 3.5s infinite;
+    }
+
+    .btn-submit:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 32px rgba(230, 57, 70, .4);
+    }
+
+    .btn-submit:active:not(:disabled) {
+      transform: scale(.97);
+    }
+
+    .btn-submit:disabled {
+      opacity: .6;
+    }
+
+    /* ── DASHBOARD BUTTON STYLES ── */
+    .btn-dashboard {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 8px 16px;
+      color: #fff;
+      font-family: var(--font);
+      font-size: .85rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, .3);
+      transition: transform .18s, box-shadow .18s;
+    }
+
+    .btn-dashboard:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, .4);
+    }
+
+    .btn-dashboard:active {
+      transform: scale(.96);
+    }
+
+    .mob-dash-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, .18);
+      border: 1px solid rgba(255, 255, 255, .3);
+      border-radius: 20px;
+      padding: 5px 14px;
+      color: #fff;
+      font-family: var(--font);
+      font-size: .82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .18s;
+    }
+
+    .mob-dash-pill:hover {
+      background: rgba(255, 255, 255, .28);
+    }
+
+    .desk-sidebar-dash {
+      padding: 10px 12px;
+      border-top: 1px solid var(--border-red);
+      flex-shrink: 0;
+    }
+
+    .desk-sidebar-dash-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 10px;
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      border: none;
+      border-radius: var(--radius-sm);
+      color: #fff;
+      font-family: var(--font);
+      font-size: .85rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, .25);
+      transition: all .18s;
+    }
+
+    .desk-sidebar-dash-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(37, 99, 235, .35);
+    }
+
+    .toast-wrap {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-90px);
+      z-index: 99999;
+      transition: transform .35s cubic-bezier(.34, 1.56, .64, 1);
+      min-width: 240px;
+      max-width: 320px;
+    }
+
+    .toast-wrap.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast-box {
+      border-radius: var(--radius-md);
+      padding: 13px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, .14);
+      font-family: var(--font);
+      font-size: .98rem;
+      font-weight: 700;
+    }
+
+    .toast-box.success {
+      background: #fff;
+      border-left: 4px solid var(--green);
+      color: var(--green);
+    }
+
+    .toast-box.error {
+      background: #fff;
+      border-left: 4px solid var(--red);
+      color: var(--red-dark);
+    }
+
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .4);
+      z-index: 8888;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(3px);
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #fff;
+      border-radius: 20px;
+      padding: 28px 24px;
+      margin: 20px;
+      text-align: center;
+      max-width: 320px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, .2);
+      animation: popIn .25s ease;
+    }
+
+    .modal-icon {
+      font-size: 2.6rem;
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .modal-body {
+      font-size: .9rem;
+      color: var(--text-sub);
+      margin-bottom: 20px;
+    }
+
+    .modal-btns {
+      display: flex;
+      gap: 10px;
+    }
+
+    .modal-btns button {
+      flex: 1;
+      padding: 11px;
+      border-radius: var(--radius-sm);
+      border: none;
+      font-family: var(--font);
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .modal-confirm {
+      background: linear-gradient(135deg, var(--red-dark), var(--red));
+      color: #fff;
+    }
+
+    .modal-cancel {
+      background: var(--bg);
+      color: var(--text-sub);
+    }
+
+    .desk-date-input.loading {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(230, 57, 70, .12);
+      background: var(--red-light);
+      transition: all .2s;
+    }
+
+    .detail-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .45);
+      z-index: 9000;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(3px);
+      padding: 16px;
+    }
+
+    .detail-overlay.show {
+      display: flex;
+    }
+
+    .detail-sheet {
+      background: #fff;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, .2);
+      animation: popIn .28s cubic-bezier(.34, 1.2, .64, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .detail-handle {
+      width: 40px;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin: 12px auto 0;
+      flex-shrink: 0;
+    }
+
+    .detail-header {
+      padding: 14px 52px 12px 18px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .detail-carrier-name {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .detail-carrier-badge {
+      background: linear-gradient(135deg, var(--red-dark), var(--red));
+      color: #fff;
+      font-size: .72rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+      margin-left: auto;
+    }
+
+    .detail-close-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      font-size: .85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-sub);
+    }
+
+    .detail-body {
+      overflow-y: auto;
+      flex: 1;
+      padding: 0 16px 4px;
+    }
+
+    .detail-loading {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-sub);
+      font-size: .95rem;
+    }
+
+    .detail-empty {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+    }
+
+    .detail-empty .e-icon {
+      font-size: 2.5rem;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .detail-total-bar {
+      background: var(--red-light);
+      border-top: 1px solid var(--border-red);
+      padding: 12px 16px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .detail-total-label {
+      font-size: .88rem;
+      font-weight: 700;
+      color: var(--red-dark);
+    }
+
+    .detail-total-val {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--red);
+    }
+
+    .order-row {
+      display: grid;
+      grid-template-columns: 28px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--bg);
+      animation: fadeUp .2s ease both;
+    }
+
+    .order-row:last-child {
+      border-bottom: none;
+    }
+
+    .order-num {
+      width: 28px;
+      height: 28px;
+      background: var(--bg);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .72rem;
+      font-weight: 800;
+      color: var(--text-sub);
+      flex-shrink: 0;
+    }
+
+    .order-info {
+      min-width: 0;
+    }
+
+    .order-customer {
+      font-size: .73rem;
+      font-weight: 700;
+      color: var(--blue);
+      background: var(--blue-bg);
+      border-radius: 6px;
+      padding: 2px 7px;
+      display: inline-block;
+      margin-bottom: 3px;
+    }
+
+    .order-iv {
+      font-size: .96rem;
+      font-weight: 800;
+      color: var(--text);
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .order-boxes {
+      font-size: .72rem;
+      color: var(--text-sub);
+      display: block;
+      margin-top: 2px;
+    }
+
+    .order-qty-badge {
+      background: var(--red-light);
+      border: 1.5px solid var(--border-red);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      text-align: center;
+      flex-shrink: 0;
+      min-width: 52px;
+    }
+
+    .order-qty-num {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--red);
+      line-height: 1;
+      display: block;
+    }
+
+    .order-qty-lbl {
+      font-size: .62rem;
+      color: var(--red-dark);
+      font-weight: 700;
+    }
+
+    .save-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .85);
+      z-index: 99999;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .save-box {
+      background: #fff;
+      border-radius: 20px;
+      padding: 20px;
+      width: 100%;
+      max-width: 460px;
+      margin: auto;
+    }
+
+    .save-header {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .save-header h3 {
+      font-size: 1.1rem;
+      font-weight: 800;
+      margin: 8px 0 4px;
+    }
+
+    .save-header p {
+      font-size: .82rem;
+      color: var(--text-sub);
+      margin: 0;
+    }
+
+    .save-photo-name {
+      font-size: .72rem;
+      font-weight: 700;
+      color: var(--red);
+      background: var(--red-light);
+      border-radius: 6px;
+      padding: 3px 9px;
+      display: inline-block;
+      margin-bottom: 5px;
+    }
+
+    .save-photo-img {
+      width: 100%;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--green);
+      display: block;
+      margin-bottom: 12px;
+      -webkit-touch-callout: default !important;
+    }
+
+    .btn-done {
+      width: 100%;
+      padding: 13px;
+      border-radius: var(--radius-md);
+      border: none;
+      font-family: var(--font);
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--red-dark), var(--red));
+      color: #fff;
+      margin-top: 6px;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      width: 8px;
+      height: 16px;
+      opacity: 0;
+      z-index: 999999;
+      pointer-events: none;
+    }
+
+    /* MOBILE */
+    .layout-mobile {
+      display: block;
+      overflow-x: hidden;
+      max-width: 100vw;
+    }
+
+    .layout-desktop {
+      display: none;
+    }
+
+    .mob-header {
+      background: linear-gradient(-45deg, #6b0000, var(--red-deeper), var(--red-dark), var(--red));
+      background-size: 300% 300%;
+      animation: gradShift 8s ease infinite;
+      padding: 18px 16px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .mob-header::before {
+      content: '';
+      position: absolute;
+      width: 180px;
+      height: 180px;
+      background: rgba(255, 255, 255, .07);
+      border-radius: 50%;
+      top: -50px;
+      right: -50px;
+      animation: floatOrb 6s ease-in-out infinite alternate;
+    }
+
+    .mob-header::after {
+      content: '';
+      position: absolute;
+      width: 110px;
+      height: 110px;
+      background: rgba(255, 255, 255, .04);
+      border-radius: 50%;
+      bottom: -30px;
+      left: -20px;
+      animation: floatOrb 8s ease-in-out infinite alternate-reverse;
+    }
+
+    .mob-header-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* header top row with language button */
+    .mob-header-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mob-header-brand {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .mob-title {
+      color: #fff;
+      font-size: 1.38rem;
+      font-weight: 800;
+      letter-spacing: .3px;
+      line-height: 1.2;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, .3);
+    }
+
+    .mob-header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      margin-top: 12px;
+      width: 100%;
+    }
+
+    .mob-header-actions .mob-search-pill,
+    .mob-header-actions .mob-dash-pill,
+    .mob-header-actions .mob-report-pill {
+      padding: 6px 12px;
+      font-size: .8rem;
+      white-space: nowrap;
+    }
+
+    .mob-subtitle {
+      color: rgba(255, 255, 255, .68);
+      font-size: .85rem;
+      margin-top: 2px;
+    }
+
+    .mob-today-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, .16);
+      border-radius: 20px;
+      padding: 4px 13px;
+      color: #fff;
+      font-size: .8rem;
+      margin-top: 10px;
+    }
+
+    .mob-summary {
+      background: var(--white);
+      padding: 14px 16px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .mob-summary-label {
+      font-size: .72rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      margin-bottom: 10px;
+    }
+
+    .carrier-scroll {
+      display: flex;
+      overflow-x: auto;
+      gap: 8px;
+      padding-bottom: 10px;
+      scrollbar-width: none;
+    }
+
+    .carrier-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .carrier-card {
+      min-width: 88px;
+      background: var(--white);
+      border-radius: var(--radius-md);
+      padding: 10px 10px 8px;
+      text-align: center;
+      border: 1.5px solid var(--border-red);
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: all .2s cubic-bezier(.34, 1.56, .64, 1);
+      animation: fadeUp .4s ease backwards;
+      box-shadow: 0 2px 8px rgba(230, 57, 70, .06);
+    }
+
+    .carrier-card:hover {
+      transform: translateY(-6px) scale(1.03);
+      box-shadow: 0 10px 24px rgba(230, 57, 70, .2);
+      border-color: var(--red);
+    }
+
+    .carrier-card .c-name {
+      font-size: .68rem;
+      font-weight: 700;
+      color: var(--red-dark);
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 74px;
+    }
+
+    .carrier-card .c-count {
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: var(--red);
+      display: block;
+      line-height: 1.1;
+      margin: 2px 0 1px;
+    }
+
+    .carrier-card .c-unit {
+      font-size: .62rem;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    .carrier-card .c-tap {
+      font-size: .58rem;
+      color: rgba(230, 57, 70, .6);
+      margin-top: 3px;
+      display: block;
+    }
+
+    .mob-main {
+      padding: 14px 14px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* DESKTOP */
+    @media (min-width:768px) {
+      .layout-mobile {
+        display: none !important;
+      }
+
+      .layout-desktop {
+        display: flex !important;
+        min-height: 100vh;
+      }
+
+      .desk-sidebar {
+        width: var(--sidebar-w);
+        flex-shrink: 0;
+        background: var(--white);
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      .desk-sidebar-top {
+        background: linear-gradient(160deg, var(--red-deeper) 0%, var(--red-dark) 45%, var(--red) 100%);
+        padding: 24px 20px 22px;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .desk-sidebar-top::before {
+        content: '';
+        position: absolute;
+        width: 160px;
+        height: 160px;
+        background: rgba(255, 255, 255, .07);
+        border-radius: 50%;
+        top: -50px;
+        right: -40px;
+        animation: floatOrb 7s ease-in-out infinite alternate;
+      }
+
+      .desk-logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 14px;
+        position: relative;
+        z-index: 1;
+      }
+
+      .desk-logo-icon {
+        width: 42px;
+        height: 42px;
+        background: rgba(255, 255, 255, .18);
+        border-radius: var(--radius-md);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        border: 1px solid rgba(255, 255, 255, .25);
+      }
+
+      .desk-logo-name {
+        color: #fff;
+        font-weight: 800;
+        font-size: 1.05rem;
+        letter-spacing: .5px;
+        line-height: 1.2;
+      }
+
+      .desk-logo-sub {
+        color: rgba(255, 255, 255, .62);
+        font-size: .72rem;
+      }
+
+      .desk-today {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(255, 255, 255, .15);
+        border: 1px solid rgba(255, 255, 255, .2);
+        border-radius: var(--radius-sm);
+        padding: 7px 10px;
+        font-size: .78rem;
+        color: rgba(255, 255, 255, .88);
+        position: relative;
+        z-index: 1;
+      }
+
+      .desk-date-bar {
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--border);
+        background: var(--bg);
+        flex-shrink: 0;
+      }
+
+      .desk-date-bar-label {
+        font-size: .68rem;
+        font-weight: 700;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 1.2px;
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .desk-date-input {
+        width: 100%;
+        border: 1.5px solid var(--border-red);
+        border-radius: var(--radius-sm);
+        padding: 7px 10px;
+        font-family: var(--font);
+        font-size: .85rem;
+        font-weight: 600;
+        color: var(--text);
+        background: var(--white);
+        transition: border-color .2s, box-shadow .2s;
+        cursor: pointer;
+      }
+
+      .desk-date-input:focus {
+        outline: none;
+        border-color: var(--red);
+        box-shadow: 0 0 0 3px rgba(230, 57, 70, .1);
+      }
+
+      .desk-nav-title {
+        padding: 10px 20px 6px;
+        font-size: .68rem;
+        font-weight: 700;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 1.4px;
+      }
+
+      .desk-carrier-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0 10px 10px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border) transparent;
+      }
+
+      .desk-carrier-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        margin-bottom: 3px;
+        transition: all .18s;
+        border: 1px solid transparent;
+      }
+
+      .desk-carrier-item:hover {
+        background: var(--red-light);
+        border-color: var(--border-red);
+      }
+
+      .desk-carrier-name {
+        font-size: .88rem;
+        font-weight: 600;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 160px;
+      }
+
+      .desk-carrier-count {
+        background: linear-gradient(135deg, var(--red-dark), var(--red));
+        color: #fff;
+        font-weight: 800;
+        font-size: .78rem;
+        padding: 3px 10px;
+        border-radius: 20px;
+        flex-shrink: 0;
+        margin-left: 8px;
+        box-shadow: 0 2px 8px var(--red-glow);
+      }
+
+      .desk-sidebar-footer {
+        padding: 14px 20px;
+        border-top: 1px solid var(--border);
+        font-size: .7rem;
+        color: var(--text-muted);
+        text-align: center;
+      }
+
+      .desk-main {
+        flex: 1;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .desk-topbar {
+        background: var(--white);
+        border-bottom: 1px solid var(--border);
+        padding: 0 32px;
+        height: var(--topbar-h);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, .06);
+      }
+
+      .desk-topbar-title {
+        font-size: 1.2rem;
+        font-weight: 800;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .live-dot {
+        width: 9px;
+        height: 9px;
+        background: var(--green);
+        border-radius: 50%;
+        animation: blink 2s infinite;
+      }
+
+      .desk-badge-live {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--green-bg);
+        border: 1px solid rgba(22, 163, 74, .25);
+        border-radius: 20px;
+        padding: 5px 14px;
+        font-size: .82rem;
+        font-weight: 700;
+        color: var(--green);
+      }
+
+      .desk-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-bottom: 22px;
+      }
+
+      .desk-stat {
+        background: var(--white);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 18px 20px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        transition: all .22s;
+        animation: fadeUp .4s ease both;
+      }
+
+      .desk-stat:nth-child(1) {
+        animation-delay: .00s
+      }
+
+      .desk-stat:nth-child(2) {
+        animation-delay: .06s
+      }
+
+      .desk-stat:nth-child(3) {
+        animation-delay: .12s
+      }
+
+      .desk-stat:hover {
+        box-shadow: 0 6px 24px rgba(0, 0, 0, .08);
+        transform: translateY(-2px);
+      }
+
+      .desk-stat-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: var(--radius-md);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        flex-shrink: 0;
+      }
+
+      .desk-stat-icon.red {
+        background: var(--red-light);
+        color: var(--red);
+      }
+
+      .desk-stat-icon.green {
+        background: var(--green-bg);
+        color: var(--green);
+      }
+
+      .desk-stat-icon.blue {
+        background: var(--blue-bg);
+        color: var(--blue);
+      }
+
+      .desk-stat-val {
+        font-size: 1.9rem;
+        font-weight: 800;
+        color: var(--text);
+        line-height: 1;
+      }
+
+      .desk-stat-lbl {
+        font-size: .75rem;
+        color: var(--text-sub);
+        margin-top: 3px;
+      }
+
+      .desk-content {
+        padding: 26px 32px 40px;
+        flex: 1;
+      }
+
+      .desk-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 18px;
+      }
+
+      .desk-card-order {
+        grid-column: 1/3
+      }
+
+      .desk-card-carrier {
+        grid-column: 3/4
+      }
+
+      .desk-card-box {
+        grid-column: 1/2
+      }
+
+      .desk-card-photo {
+        grid-column: 2/4
+      }
+
+      .desk-card-submit {
+        grid-column: 1/4
+      }
+
+      .desk-card-submit .btn-submit {
+        max-width: 480px;
+        display: block;
+        margin: 0 auto;
+        padding: 16px 32px;
+        border-radius: var(--radius-md);
+      }
+
+      .desk-card-photo .photo-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+
+      .desk-card-photo .photo-item img {
+        height: 110px;
+      }
+    }
+
+    @media (min-width:768px) and (max-width:1023px) {
+      :root {
+        --sidebar-w: 240px;
+      }
+
+      .desk-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .desk-card-order {
+        grid-column: 1/3
+      }
+
+      .desk-card-carrier {
+        grid-column: 1/2
+      }
+
+      .desk-card-box {
+        grid-column: 2/3
+      }
+
+      .desk-card-photo {
+        grid-column: 1/3
+      }
+
+      .desk-card-submit {
+        grid-column: 1/3
+      }
+
+      .desk-card-photo .photo-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .lookup-section {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      animation: fadeUp .35s ease both;
+    }
+
+    .lookup-section .section-title {
+      margin-bottom: 14px;
+    }
+
+    .lookup-input-wrap {
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    .lookup-results {
+      border: 1.5px solid var(--border-red);
+      border-radius: var(--radius-sm);
+      background: var(--white);
+      overflow: hidden;
+      display: none;
+    }
+
+    .lookup-results.show {
+      display: block;
+    }
+
+    .lookup-result-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--bg);
+      cursor: pointer;
+      transition: background .15s;
+      gap: 10px;
+    }
+
+    .lookup-result-item:last-child {
+      border-bottom: none;
+    }
+
+    .lookup-result-item:hover {
+      background: var(--red-light);
+    }
+
+    .lookup-cust-code {
+      font-weight: 800;
+      color: var(--blue);
+      font-size: .88rem;
+      flex-shrink: 0;
+      min-width: 70px;
+    }
+
+    .lookup-carriers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      flex: 1;
+    }
+
+    .lookup-carrier-pill {
+      background: var(--red-light);
+      border: 1.5px solid var(--border-red);
+      border-radius: 20px;
+      padding: 3px 10px;
+      font-size: .72rem;
+      font-weight: 700;
+      color: var(--red-dark);
+      cursor: pointer;
+      transition: all .15s;
+      font-family: var(--font);
+    }
+
+    .lookup-carrier-pill:hover {
+      background: var(--red);
+      color: #fff;
+      border-color: var(--red);
+    }
+
+    .lookup-empty {
+      padding: 12px 14px;
+      font-size: .85rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* tab switcher */
+    .tab-bar {
+      display: flex;
+      gap: 0;
+      background: var(--bg);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 8px 10px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: var(--font);
+      font-size: .82rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      cursor: pointer;
+      background: transparent;
+      transition: all .18s;
+      text-align: center;
+    }
+
+    .tab-btn.active {
+      background: var(--white);
+      color: var(--red);
+      box-shadow: 0 1px 6px rgba(0, 0, 0, .09);
+    }
+
+    .tab-pane {
+      display: none;
+    }
+
+    .tab-pane.active {
+      display: block;
+    }
+
+
+    .order-check {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all .2s cubic-bezier(.34, 1.56, .64, 1);
+      background: var(--white);
+      font-size: .75rem;
+      color: transparent;
+    }
+
+    .order-check.done {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(22, 163, 74, .3);
+      animation: blink .4s ease;
+    }
+
+    .carrier-card .c-status {
+      font-size: .58rem;
+      font-weight: 700;
+      display: block;
+      margin-top: 3px;
+    }
+
+    .carrier-card .c-status.all-done {
+      color: var(--green);
+    }
+
+    .carrier-card .c-status.partial {
+      color: var(--amb, #e65100);
+    }
+
+    .desk-carrier-item .dc-status {
+      font-size: .65rem;
+      font-weight: 700;
+      color: var(--green);
+      flex-shrink: 0;
+      margin-left: 4px;
+    }
+
+
+    .order-check {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all .2s cubic-bezier(.34, 1.56, .64, 1);
+      background: var(--white);
+      font-size: .75rem;
+      color: transparent;
+    }
+
+    .order-check.done {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(22, 163, 74, .3);
+    }
+
+    .cust-carrier-dropdown {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 3px);
+      z-index: 200;
+      background: var(--white);
+      border: 1.5px solid var(--border-red);
+      border-radius: var(--radius-sm);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, .13);
+      overflow-y: auto;
+      max-height: 300px;
+      display: none;
+    }
+
+    .cust-carrier-dropdown.show {
+      display: block;
+    }
+
+    .ccd-header {
+      padding: 6px 12px;
+      font-size: .82rem;
+      font-weight: 800;
+      color: var(--text);
+      background: var(--bg);
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .ccd-pill-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 12px;
+    }
+
+    .ccd-pill {
+      background: var(--red-light);
+      border: 1.5px solid var(--border-red);
+      border-radius: 20px;
+      padding: 5px 13px;
+      font-size: .82rem;
+      font-weight: 700;
+      color: var(--red-dark);
+      cursor: pointer;
+      transition: all .15s;
+      font-family: var(--font);
+    }
+
+    .ccd-pill:hover {
+      background: var(--red);
+      color: #fff;
+      border-color: var(--red);
+    }
+
+    .ccd-empty {
+      padding: 12px;
+      font-size: .82rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* --- ORDER CHECK --- */
+    .order-check {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all .2s cubic-bezier(.34, 1.56, .64, 1);
+      background: var(--white);
+      font-size: .75rem;
+      color: transparent;
+    }
+
+    .order-check.done {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(22, 163, 74, .3);
+    }
+
+    /* carrier card status colors */
+    .carrier-card.carrier-all-done {
+      background: var(--green-bg);
+      border-color: rgba(22, 163, 74, .35);
+    }
+
+    .carrier-card.carrier-all-done .c-count {
+      color: var(--green);
+    }
+
+    .carrier-card.carrier-all-done .c-name {
+      color: #15803d;
+    }
+
+    .carrier-card.carrier-partial {
+      border-color: rgba(230, 115, 0, .35);
+    }
+
+    .carrier-card.carrier-partial .c-count {
+      color: #e65100;
+    }
+
+    .carrier-card .c-status {
+      font-size: .6rem;
+      font-weight: 700;
+      display: block;
+      margin-top: 3px;
+      color: var(--text-muted);
+    }
+
+    .carrier-card .c-status.all-done {
+      color: var(--green);
+    }
+
+    .carrier-card .c-status.partial {
+      color: #e65100;
+    }
+
+
+    .stock-btn {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: linear-gradient(135deg, #1e40af, #2563eb);
+      border: none;
+      border-radius: 20px;
+      padding: 5px 12px;
+      color: #fff;
+      font-family: var(--font);
+      font-size: .72rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, .25);
+      transition: transform .15s, box-shadow .15s;
+      flex-shrink: 0;
+    }
+
+    .stock-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 5px 16px rgba(37, 99, 235, .35);
+    }
+
+    .stock-btn:active {
+      transform: scale(.96);
+    }
+
+
+
+
+    /*----------------------------------------------------- ภาษาพม่า -----------------------------------------------------*/
+
+    .lang-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, .15);
+      border: 1px solid rgba(255, 255, 255, .3);
+      border-radius: 20px;
+      padding: 5px 12px;
+      color: #fff;
+      font-family: var(--font);
+      font-size: .8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .18s;
+      flex-shrink: 0;
+    }
+
+    .lang-btn:hover {
+      background: rgba(255, 255, 255, .28)
+    }
+
+    body.lang-my,
+    body.lang-my .form-control,
+    body.lang-my .form-select,
+    body.lang-my button,
+    body.lang-my .section-title {
+      font-family: 'Noto Sans Myanmar', 'Sarabun', sans-serif;
+    }
+
+    ._pinbtn {
+      padding: 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--white);
+      font-family: var(--font);
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text);
+      cursor: pointer;
+      transition: all .12s;
+    }
+
+    ._pinbtn:active {
+      background: var(--red-light);
+      border-color: var(--red);
+      transform: scale(.93);
+    }
+
+    .mob-report-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, .18);
+      border: 1px solid rgba(255, 255, 255, .3);
+      border-radius: 20px;
+      padding: 5px 14px;
+      color: #fff;
+      font-family: var(--font);
+      font-size: .82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .18s;
+    }
+
+    .mob-report-pill:hover {
+      background: rgba(255, 255, 255, .28);
+    }
+
+    /* ── LOOKUP SEARCH BUTTON & MODAL ── */
+    .mob-search-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, .95);
+      border: 1px solid #fff;
+      border-radius: 20px;
+      padding: 5px 13px;
+      color: var(--red-dark);
+      font-family: var(--font);
+      font-size: .82rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, .18);
+      transition: transform .15s, background .15s;
+    }
+
+    .mob-search-pill:active {
+      transform: scale(.95);
+    }
+
+    .desk-search-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: linear-gradient(135deg, var(--red-dark), var(--red));
+      border: none;
+      border-radius: 20px;
+      padding: 7px 16px;
+      color: #fff;
+      font-family: var(--font);
+      font-size: .85rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 10px var(--red-glow);
+      transition: transform .15s, box-shadow .15s;
+    }
+
+    .desk-search-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(230, 57, 70, .32);
+    }
+
+    .desk-search-btn:active {
+      transform: scale(.96);
+    }
+
+    .lookup-modal-ov {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, .55);
+      z-index: 9600;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+      padding: 14px;
+    }
+
+    .lookup-modal-ov.show {
+      display: flex;
+    }
+
+    .lookup-modal-box {
+      background: #fff;
+      border-radius: 20px;
+      width: min(640px, 100%);
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, .24);
+      animation: popIn .24s cubic-bezier(.34, 1.2, .64, 1);
+      overflow: hidden;
+    }
+
+    .lookup-modal-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      background: linear-gradient(135deg, var(--red-deeper), var(--red));
+      color: #fff;
+      flex-shrink: 0;
+      gap: 10px;
+    }
+
+    .lookup-modal-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lookup-hdr-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lookup-icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, .3);
+      background: rgba(255, 255, 255, .16);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .85rem;
+      transition: background .15s;
+    }
+
+    .lookup-icon-btn:hover {
+      background: rgba(255, 255, 255, .28);
+    }
+
+    .lookup-modal-controls {
+      padding: 12px 16px 10px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .lookup-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #e9ecef;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+    }
+
+    .lookup-tab-btn {
+      border: none;
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-family: var(--font);
+      font-size: .85rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      background: transparent;
+      cursor: pointer;
+      transition: all .18s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .lookup-tab-btn.active {
+      background: #fff;
+      color: var(--red);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+    }
+
+    .lookup-search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .lookup-search-box .s-ico {
+      position: absolute;
+      left: 13px;
+      color: var(--text-muted);
+      font-size: .92rem;
+      pointer-events: none;
+    }
+
+    .lookup-search-input {
+      width: 100%;
+      padding: 10px 36px 10px 38px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-family: var(--font);
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      background: #fff;
+      transition: border-color .18s, box-shadow .18s;
+    }
+
+    .lookup-search-input:focus {
+      outline: none;
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(230, 57, 70, .12);
+    }
+
+    .lookup-clear-btn {
+      position: absolute;
+      right: 8px;
+      width: 26px;
+      height: 26px;
+      border: none;
+      border-radius: 50%;
+      background: var(--bg);
+      color: var(--text-sub);
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: .78rem;
+    }
+
+    .lookup-clear-btn.show {
+      display: flex;
+    }
+
+    .lookup-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: .76rem;
+      color: var(--text-sub);
+      margin-top: 7px;
+      padding: 0 2px;
+    }
+
+    .lookup-modal-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 16px 18px;
+      background: #f8fafc;
+    }
+
+    .prod-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, .04);
+      animation: fadeUp .18s ease both;
+    }
+
+    .prod-card-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .prod-code-badge {
+      background: linear-gradient(135deg, var(--red-dark), var(--red));
+      color: #fff;
+      font-weight: 800;
+      font-size: .82rem;
+      padding: 3px 10px;
+      border-radius: 8px;
+      flex-shrink: 0;
+      letter-spacing: .3px;
+    }
+
+    .prod-name {
+      font-size: .95rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.35;
+      flex: 1;
+      word-break: break-word;
+    }
+
+    .prod-loc-banner {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: #fef3c7;
+      border: 1.5px solid #f59e0b;
+      border-radius: 10px;
+      padding: 7px 11px;
+      margin-bottom: 8px;
+      font-size: .86rem;
+      font-weight: 800;
+      color: #92400e;
+    }
+
+    .prod-details-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 12px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .prod-kv {
+      font-size: .78rem;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .prod-kv.full-span {
+      grid-column: 1 / -1;
+    }
+
+    .prod-k {
+      color: var(--text-sub);
+      font-weight: 700;
+      margin-right: 4px;
+    }
+
+    .prod-v {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .carrier-card-res {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 9px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, .04);
+    }
+
+    .carrier-card-code {
+      font-size: .92rem;
+      font-weight: 800;
+      color: var(--blue);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .carrier-pill-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .carrier-pick-pill {
+      background: var(--red-light);
+      border: 1.5px solid var(--border-red);
+      border-radius: 20px;
+      padding: 5px 13px;
+      font-size: .82rem;
+      font-weight: 700;
+      color: var(--red-dark);
+      cursor: pointer;
+      transition: all .15s;
+      font-family: var(--font);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .carrier-pick-pill:hover {
+      background: var(--red);
+      color: #fff;
+      border-color: var(--red);
+    }
+
+    .lookup-empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-sub);
+      font-size: .9rem;
+    }
+
+    .lookup-empty-state .le-ico {
+      font-size: 2.2rem;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    @media (max-width: 480px) {
+      .prod-details-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+
+  </style>
+</head>
+
+
+<body>
+
+
+  <!-- ==================== PIN GUARD ==================== -->
+  <div id="pinGuard"
+    style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:999999;align-items:center;justify-content:center;backdrop-filter:blur(6px);">
+    <div
+      style="background:#fff;border-radius:24px;width:min(320px,90%);padding:32px 24px;box-shadow:0 24px 60px rgba(0,0,0,.25);text-align:center;animation:popIn .28s cubic-bezier(.34,1.56,.64,1);">
+      <div style="font-size:2rem;margin-bottom:8px;">🔐</div>
+      <div style="font-size:1.05rem;font-weight:800;color:#1a1a2e;margin-bottom:4px;">Admin Access</div>
+      <div style="font-size:.78rem;color:#6b7280;margin-bottom:20px;">ใส่ PIN เพื่อใช้งานในฐานะ Admin</div>
+      <div style="display:flex;gap:10px;justify-content:center;margin-bottom:20px;" id="pinDots">
+        <div style="width:14px;height:14px;border-radius:50%;border:2px solid #e2e6ea;background:#f5f6f8;" id="pd0">
+        </div>
+        <div style="width:14px;height:14px;border-radius:50%;border:2px solid #e2e6ea;background:#f5f6f8;" id="pd1">
+        </div>
+        <div style="width:14px;height:14px;border-radius:50%;border:2px solid #e2e6ea;background:#f5f6f8;" id="pd2">
+        </div>
+        <div style="width:14px;height:14px;border-radius:50%;border:2px solid #e2e6ea;background:#f5f6f8;" id="pd3">
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;" id="pinPad">
+        <button onclick="pinPress('1')" class="_pinbtn">1</button>
+        <button onclick="pinPress('2')" class="_pinbtn">2</button>
+        <button onclick="pinPress('3')" class="_pinbtn">3</button>
+        <button onclick="pinPress('4')" class="_pinbtn">4</button>
+        <button onclick="pinPress('5')" class="_pinbtn">5</button>
+        <button onclick="pinPress('6')" class="_pinbtn">6</button>
+        <button onclick="pinPress('7')" class="_pinbtn">7</button>
+        <button onclick="pinPress('8')" class="_pinbtn">8</button>
+        <button onclick="pinPress('9')" class="_pinbtn">9</button>
+        <button onclick="pinClear()" class="_pinbtn" style="font-size:.7rem;color:#6b7280;">ลบ</button>
+        <button onclick="pinPress('0')" class="_pinbtn">0</button>
+        <button onclick="pinSkip()" class="_pinbtn" style="font-size:.7rem;color:#6b7280;">ข้าม</button>
+      </div>
+      <div id="pinErr" style="font-size:.75rem;color:#e63946;font-weight:700;min-height:18px;"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MOBILE LAYOUT ==================== -->
+  <div class="layout-mobile">
+
+    <div class="mob-header">
+      <div class="mob-header-inner">
+        <div class="mob-header-top">
+          <div class="mob-header-brand">
+            <div class="mob-title">📦 PACK STATION PRO</div>
+            <div class="mob-subtitle">ระบบบันทึกการแพ็กสินค้า</div>
+          </div>
+          <button id="langBtnMob" onclick="toggleLang()" title="เปลี่ยนภาษา"
+            style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);border-radius:50%;width:34px;height:34px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;padding:0;transition:background .18s;">
+            <span id="langFlagMob" class="fi fi-mm" style="width:34px;height:34px;background-size:cover;display:block;flex-shrink:0;"></span>
+          </button>
+        </div>
+        <div class="mob-today-badge">
+          <i class="fa-solid fa-calendar-day"></i>
+          <span id="mob-today"></span>
+        </div>
+        <div class="mob-header-actions">
+          <button class="mob-search-pill" id="mobSearchBtn" onclick="openLookupModal('product')">
+            <i class="fa-solid fa-magnifying-glass"></i> <span id="mobSearchLbl">ค้นหา</span>
+          </button>
+          <button class="mob-dash-pill" onclick="openDashboard()">
+            <i class="fa-solid fa-chart-line"></i> Dashboard
+          </button>
+          <button class="mob-report-pill" id="mobReportBtn" onclick="openStockReport()">
+            <i class="fa-solid fa-file-chart-column"></i> Report
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mob-summary">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px;">
+        <div class="mob-summary-label" style="margin-bottom:0;">
+          📊 ยอดตามขนส่ง
+          <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-muted);font-size:.68rem;">&nbsp;(กดดูรายละเอียด)</span>
+        </div>
+        <input type="date" id="mobDateInput"
+          style="border:1.5px solid rgba(230,57,70,.3);border-radius:8px;padding:5px 8px;font-family:var(--font);font-size:.78rem;font-weight:600;color:var(--text);background:var(--white);cursor:pointer;flex-shrink:0;"
+          onchange="onMobDateChange()">
+      </div>
+      <div id="mob-carrier-list" class="carrier-scroll">
+        <div style="color:var(--text-muted);font-size:.85rem;padding:4px 0 10px;">กำลังดึงข้อมูล...</div>
+      </div>
+    </div>
+
+    <div class="mob-main">
+
+      <!-- MOBILE: ข้อมูลออเดอร์ -->
+      <div class="section-card" style="z-index:200;position:relative;">
+        <div class="section-title">
+          <div class="icon-wrap"><i class="fa-solid fa-hashtag"></i></div>ข้อมูลออเดอร์
+        </div>
+        <div class="customer-row">
+          <span class="field-label">รหัสขนส่ง</span>
+          <div style="position:relative; z-index:300;">
+            <div class="customer-input-group">
+              <div class="customer-prefix"><i class="fa-solid fa-user"></i>&nbsp;รหัสขนส่ง</div>
+              <input type="text" id="mob-customerCode" class="customer-input"
+                placeholder="เช่น 00123 หรือ ABC001"
+                autocomplete="off"
+                oninput="onCustomerInput('mob')"
+                onblur="hideCustomerDropdown('mob')">
+            </div>
+            <div id="mob-cust-carrier-dd" class="cust-carrier-dropdown"></div>
+          </div>
+        </div>
+        <div class="iv-qty-row">
+          <div class="iv-block">
+            <span class="field-label">เลขอ้างอิง IV690</span>
+            <div class="iv-input-group">
+              <div class="iv-prefix">IV690</div>
+              <input type="tel" id="mob-ivDigits" class="iv-input" inputmode="numeric" pattern="[0-9]*"
+                placeholder="XXXX" oninput="onIVInput(this)" onkeydown="onIVKeydown(event)">
+            </div>
+            <span class="iv-hint">* พิมพ์เฉพาะตัวเลขต่อจาก IV690</span>
+          </div>
+          <div class="qty-block">
+            <span class="field-label">จำนวนชิ้น</span>
+            <div class="qty-display">
+              <span class="qty-number" id="mob-ivQtyDisplay">1</span><span class="qty-unit">ชิ้น</span>
+            </div>
+            <input type="number" id="mob-ivQtyInput" class="form-control qty-input" value="1" min="1" max="999" oninput="onQtyInput(this)">
+          </div>
+        </div>
+      </div>
+
+      <!-- MOBILE: ขนส่ง -->
+      <div class="section-card" style="z-index:100;position:relative;">
+        <div class="section-title">
+          <div class="icon-wrap"><i class="fa-solid fa-truck"></i></div>ชื่อขนส่ง
+        </div>
+        <div class="carrier-search-wrap">
+          <input type="text" id="mob-shippingCode" class="form-control"
+            placeholder="พิมพ์หรือเลือกขนส่ง..."
+            oninput="onCarrierSearch('mob')" onfocus="onCarrierSearch('mob')"
+            onblur="hideCarrierDropdown('mob')" autocomplete="off">
+          <div id="mob-carrier-dropdown" class="carrier-dropdown"></div>
+        </div>
+      </div>
+
+      <!-- MOBILE: กล่อง -->
+      <div class="section-card">
+        <div class="section-title">
+          <div class="icon-wrap"><i class="fa-solid fa-box"></i></div>ขนาดกล่อง
+          <button class="stock-btn" onclick="openStock()">
+            <i class="fa-solid fa-warehouse"></i> ดูสต็อก
+          </button>
+        </div>
+        <div id="mob-box-container"></div>
+        <button class="add-box-btn" onclick="addBoxRow('mob')"><i class="fa-solid fa-plus"></i> เพิ่มไซส์กล่อง</button>
+      </div>
+
+      <!-- MOBILE: รูปถ่าย -->
+      <div class="section-card">
+        <div class="section-title">
+          <div class="icon-wrap"><i class="fa-solid fa-camera"></i></div>รูปถ่ายสินค้า
+          <div id="mob-photo-count-wrap" style="display:none;margin-left:auto;">
+            <div class="photo-count-pill"><i class="fa-solid fa-images"></i><span id="mob-photo-count-text">0 รูป</span>
+            </div>
+          </div>
+        </div>
+        <div id="mob-photo-grid" class="photo-grid"></div>
+        <div class="photo-add-btn" onclick="document.getElementById('mob-photo-input').click()">
+          <span class="cam-icon"><i class="fa-solid fa-camera-retro"></i></span>
+          <span class="cam-lbl">ถ่ายรูปสินค้า</span>
+          <span class="cam-sub" id="mob-photo-hint">กดเพื่อเปิดกล้อง</span>
+        </div>
+        <input type="file" id="mob-photo-input" accept="image/*" capture="environment" style="display:none" onchange="handlePhotoAdd(event,'mob')">
+      </div>
+
+      <button id="mob-btnSubmit" class="btn-submit" onclick="handleSubmit('mob')">
+        <i class="fa-solid fa-floppy-disk" style="margin-right:8px"></i>บันทึกข้อมูลเข้าระบบ
+      </button>
+
+    </div>
+  </div>
+
+
+  <!-- ==================== DESKTOP LAYOUT ==================== -->
+  <div class="layout-desktop" style="display:none">
+
+    <aside class="desk-sidebar">
+      <div class="desk-sidebar-top">
+        <div class="desk-logo">
+          <div class="desk-logo-icon">📦</div>
+          <div>
+            <div class="desk-logo-name">PACK STATION PRO</div>
+            <div class="desk-logo-sub">ระบบบันทึกการแพ็กสินค้า</div>
+          </div>
+        </div>
+        <div class="desk-today"><i class="fa-solid fa-calendar-day"></i><span id="desk-today"></span></div>
+      </div>
+      <div class="desk-date-bar">
+        <div class="desk-date-bar-label"><i class="fa-solid fa-calendar-days"></i> เลือกวันที่ดูข้อมูล</div>
+        <input type="date" id="sidebarDateInput" class="desk-date-input" onchange="onSidebarDateChange()">
+      </div>
+      <div class="desk-nav-title">📊 ขนส่งวันที่เลือก</div>
+      <div class="desk-carrier-list" id="desk-carrier-list">
+        <div style="color:var(--text-muted);font-size:.82rem;padding:14px;text-align:center;">
+          <i class="fa-solid fa-spinner fa-spin"></i> กำลังโหลด...
+        </div>
+      </div>
+      <div class="desk-sidebar-dash">
+        <button class="desk-sidebar-dash-btn" onclick="openDashboard()">
+          <i class="fa-solid fa-chart-line"></i> Dashboard
+        </button>
+        <button onclick="openStockReport()" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:10px;margin-top:6px;background:linear-gradient(135deg,#065f46,#059669);border:none;border-radius:var(--radius-sm);color:#fff;font-family:var(--font);font-size:.85rem;font-weight:700;cursor:pointer;box-shadow:0 3px 10px rgba(5,150,105,.25);transition:all .18s;" onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform=''">
+          <i class="fa-solid fa-file-chart-column"></i> Stock Report
+        </button>
+      </div>
+    </aside>
+
+    <div class="desk-main">
+
+      <div class="desk-topbar">
+        <div class="desk-topbar-title">
+          <div class="live-dot"></div>บันทึกการแพ็กสินค้า
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button class="desk-search-btn" id="deskSearchBtn" onclick="openLookupModal('product')">
+            <i class="fa-solid fa-magnifying-glass"></i> <span id="deskSearchLbl">ค้นหาสินค้า / ขนส่ง</span>
+          </button>
+          <button class="lang-btn" id="langBtnDesk" onclick="toggleLang()"
+            style="background:rgba(0,0,0,.06);border-color:var(--border);color:var(--text-sub);">
+            🇲🇲 မြန်မာ
+          </button>
+        </div>
+      </div>
+
+      <div class="desk-content">
+
+        <div class="desk-stats">
+          <div class="desk-stat" style="cursor:pointer" onclick="openStatModal('orders')" title="ดูรายการออเดอร์">
+            <div class="desk-stat-icon red"><i class="fa-solid fa-box-open"></i></div>
+            <div>
+              <div class="desk-stat-val" id="desk-stat-orders">—</div>
+              <div class="desk-stat-lbl">ออเดอร์วันนี้
+                <i class="fa-solid fa-chevron-right" style="font-size:.6rem;opacity:.4;margin-left:3px"></i>
+              </div>
+            </div>
+          </div>
+          <div class="desk-stat" style="cursor:pointer" onclick="openStatModal('pieces')" title="ดูชิ้นแยกตามขนส่ง">
+            <div class="desk-stat-icon green"><i class="fa-solid fa-cube"></i></div>
+            <div>
+              <div class="desk-stat-val" id="desk-stat-pieces">—</div>
+              <div class="desk-stat-lbl">ชิ้นทั้งหมด
+                <i class="fa-solid fa-chevron-right" style="font-size:.6rem;opacity:.4;margin-left:3px"></i>
+              </div>
+            </div>
+          </div>
+          <div class="desk-stat" style="cursor:pointer" onclick="openStatModal('carriers')" title="ดูรายการขนส่ง">
+            <div class="desk-stat-icon blue"><i class="fa-solid fa-truck"></i></div>
+            <div>
+              <div class="desk-stat-val" id="desk-stat-carriers">—</div>
+              <div class="desk-stat-lbl">ขนส่งที่ใช้
+                <i class="fa-solid fa-chevron-right" style="font-size:.6rem;opacity:.4;margin-left:3px"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STAT MODAL -->
+        <div id="statModalOv"
+          style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9500;align-items:center;justify-content:center;backdrop-filter:blur(4px);padding:20px;"
+          onclick="if(event.target===this)closeStatModal()">
+          <div
+            style="background:#fff;border-radius:20px;width:min(560px,100%);max-height:82vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.2);animation:popIn .25s ease;overflow:hidden;">
+            <div
+              style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border);flex-shrink:0;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div id="smIcon"
+                  style="width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:.85rem;color:#fff;">
+                </div>
+                <div>
+                  <div id="smTitle" style="font-size:1rem;font-weight:800;color:var(--text);">—</div>
+                  <div id="smSub" style="font-size:.72rem;color:var(--text-sub);margin-top:1px;"></div>
+                </div>
+              </div>
+              <button onclick="closeStatModal()" style="width:30px;height:30px;border-radius:50%;border:1.5px solid var(--border);background:var(--bg);color:var(--text-sub);cursor:pointer;font-size:.8rem;display:flex;align-items:center;justify-content:center;">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            <div id="smBody" style="overflow-y:auto;flex:1;padding:16px 20px;"></div>
+            <div id="smFooter"
+              style="padding:12px 20px;border-top:1px solid var(--border);background:var(--bg);font-size:.8rem;font-weight:700;color:var(--text-sub);flex-shrink:0;display:none;">
+            </div>
+          </div>
+        </div>
+
+        <div class="desk-grid">
+
+          <div class="section-card desk-card-order" style="z-index:200;position:relative;">
+            <div class="section-title">
+              <div class="icon-wrap"><i class="fa-solid fa-hashtag"></i></div>ข้อมูลออเดอร์
+            </div>
+            <div class="customer-row">
+              <span class="field-label">รหัสขนส่ง</span>
+              <div style="position:relative; z-index:300;">
+                <div class="customer-input-group">
+                  <div class="customer-prefix"><i class="fa-solid fa-user"></i>&nbsp;รหัสขนส่ง</div>
+                  <input type="text" id="desk-customerCode" class="customer-input"
+                    placeholder="เช่น 00123 หรือ ABC001"
+                    autocomplete="off"
+                    oninput="onCustomerInput('desk')"
+                    onblur="hideCustomerDropdown('desk')">
+                </div>
+                <div id="desk-cust-carrier-dd" class="cust-carrier-dropdown"></div>
+              </div>
+            </div>
+            <div class="iv-qty-row">
+              <div class="iv-block">
+                <span class="field-label">เลขอ้างอิง IV690</span>
+                <div class="iv-input-group">
+                  <div class="iv-prefix">IV690</div>
+                  <input type="tel" id="desk-ivDigits" class="iv-input" inputmode="numeric" pattern="[0-9]*"
+                    placeholder="XXXX" oninput="onIVInput(this)" onkeydown="onIVKeydown(event)">
+                </div>
+                <span class="iv-hint">* พิมพ์เฉพาะตัวเลขต่อจาก IV690</span>
+              </div>
+              <div class="qty-block">
+                <span class="field-label">จำนวนชิ้น</span>
+                <div class="qty-display">
+                  <span class="qty-number" id="desk-ivQtyDisplay">1</span><span class="qty-unit">ชิ้น</span>
+                </div>
+                <input type="number" id="desk-ivQtyInput" class="form-control qty-input" value="1" min="1" max="999" oninput="onQtyInput(this)">
+              </div>
+            </div>
+          </div>
+
+          <div class="section-card desk-card-carrier" style="z-index:100;position:relative;">
+            <div class="section-title">
+              <div class="icon-wrap"><i class="fa-solid fa-truck"></i></div>ชื่อขนส่ง
+            </div>
+            <div class="carrier-search-wrap">
+              <input type="text" id="desk-shippingCode" class="form-control"
+                placeholder="พิมพ์หรือเลือกขนส่ง..."
+                oninput="onCarrierSearch('desk')" onfocus="onCarrierSearch('desk')"
+                onblur="hideCarrierDropdown('desk')" autocomplete="off">
+              <div id="desk-carrier-dropdown" class="carrier-dropdown"></div>
+            </div>
+          </div>
+
+          <div class="section-card desk-card-box">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+              <div class="section-title" style="margin-bottom:0;">
+                <div class="icon-wrap"><i class="fa-solid fa-box"></i></div>ขนาดกล่อง
+              </div>
+              <button class="stock-btn" onclick="openStock()">
+                <i class="fa-solid fa-warehouse"></i> ดูสต็อก
+              </button>
+            </div>
+            <div id="desk-box-container"></div>
+            <button class="add-box-btn" onclick="addBoxRow('desk')"><i class="fa-solid fa-plus"></i> เพิ่มไซส์กล่อง</button>
+          </div>
+
+          <div class="section-card desk-card-photo">
+            <div class="section-title">
+              <div class="icon-wrap"><i class="fa-solid fa-camera"></i></div>รูปถ่ายสินค้า
+              <div id="desk-photo-count-wrap" style="display:none;margin-left:auto;">
+                <div class="photo-count-pill">
+                  <i class="fa-solid fa-images"></i><span id="desk-photo-count-text">0 รูป</span>
+                </div>
+              </div>
+            </div>
+            <div id="desk-photo-grid" class="photo-grid"></div>
+            <div class="photo-add-btn" onclick="document.getElementById('desk-photo-input').click()">
+              <span class="cam-icon"><i class="fa-solid fa-camera-retro"></i></span>
+              <span class="cam-lbl">เพิ่มรูปถ่ายสินค้า</span>
+              <span class="cam-sub" id="desk-photo-hint">กดเพื่อเลือกรูปภาพ</span>
+            </div>
+            <input type="file" id="desk-photo-input" accept="image/*" style="display:none" onchange="handlePhotoAdd(event,'desk')">
+          </div>
+
+          <div class="section-card desk-card-submit" style="padding:18px 24px;">
+            <button id="desk-btnSubmit" class="btn-submit" onclick="handleSubmit('desk')">
+              <i class="fa-solid fa-floppy-disk" style="margin-right:8px"></i>บันทึกข้อมูลเข้าระบบ
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==================== OVERLAYS ==================== -->
+
+  <!-- Toast -->
+  <div class="toast-wrap" id="toastWrap">
+    <div class="toast-box" id="toastBox"><span id="toastIcon"></span><span id="toastMsg"></span></div>
+  </div>
+
+  <!-- No Photo Modal -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal-box">
+      <div class="modal-icon">📷</div>
+      <div class="modal-title">ไม่มีรูปถ่าย</div>
+      <div class="modal-body">ต้องการบันทึกข้อมูลโดยไม่มีรูปหรือไม่?</div>
+      <div class="modal-btns">
+        <button class="modal-cancel" onclick="closeModal()">ยกเลิก</button>
+        <button class="modal-confirm" onclick="closeModal(); proceedSave();">บันทึกเลย</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Select All Confirm Modal -->
+  <div id="selectAllConfirmModal"
+    style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;align-items:center;justify-content:center;backdrop-filter:blur(3px);">
+    <div
+      style="background:#fff;border-radius:20px;padding:28px 24px;margin:20px;text-align:center;max-width:320px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.2);animation:popIn .25s ease;">
+      <div style="font-size:2.4rem;margin-bottom:10px;">✅</div>
+      <div style="font-size:1.05rem;font-weight:800;color:var(--text);margin-bottom:6px;" id="saConfirmTitle">
+        ยืนยันการส่ง</div>
+      <div style="font-size:.88rem;color:var(--text-sub);margin-bottom:20px;" id="saConfirmBody">
+        ต้องการมาร์กทั้งหมดว่าส่งสำเร็จ?</div>
+      <div style="display:flex;gap:10px;">
+        <button onclick="closeSelectAllConfirm()"
+          style="flex:1;padding:11px;border-radius:8px;border:none;background:var(--bg);color:var(--text-sub);font-family:var(--font);font-size:1rem;font-weight:700;cursor:pointer;">
+          ยกเลิก
+        </button>
+        <button onclick="closeSelectAllConfirm();selectAllDelivered();"
+          style="flex:1;padding:11px;border-radius:8px;border:none;background:linear-gradient(135deg,var(--green),#15803d);color:#fff;font-family:var(--font);font-size:1rem;font-weight:700;cursor:pointer;">
+          ยืนยัน
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail Overlay -->
+  <div class="detail-overlay" id="detailOverlay" onclick="closeDetailOutside(event)">
+    <div class="detail-sheet" id="detailSheet">
+      <div class="detail-handle"></div>
+      <button class="detail-close-btn" onclick="closeDetail()"><i class="fa-solid fa-xmark"></i></button>
+
+      <!-- HEADER -->
+      <div class="detail-header" style="padding:14px 18px 12px;">
+        <!-- Row 1: ชื่อขนส่ง + badge -->
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;padding-right:36px;">
+          <i class="fa-solid fa-truck" style="color:var(--red);font-size:.9rem;flex-shrink:0;"></i>
+          <span id="detailCarrierTitle" style="font-size:.98rem;font-weight:800;color:var(--text);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">—</span>
+          <span class="detail-carrier-badge" id="detailCarrierBadge" style="flex-shrink:0;">0 ออเดอร์</span>
+        </div>
+        <!-- Row 2: วันที่ + ปุ่มเลือกทั้งหมด -->
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="font-size:.78rem;color:var(--text-sub);display:flex;align-items:center;gap:5px;">
+            <i class="fa-solid fa-calendar-day" style="color:var(--red);font-size:.7rem;"></i>
+            <span id="detailDateDisplay">—</span>
+          </div>
+          <button id="selectAllTopBtn" onclick="selectAllTick()"
+          style="display:none;flex-shrink:0;align-items:center;gap:5px;background:var(--bg);border:1.5px solid var(--border);color:var(--text-sub);border-radius:8px;padding:5px 11px;font-family:var(--font);font-size:.75rem;font-weight:700;cursor:pointer;transition:all .15s;white-space:nowrap;">
+          <i class="fa-solid fa-check-double"></i> เลือกทั้งหมด
+        </button>
+        </div>
+      </div>
+
+      <!-- BODY -->
+      <div class="detail-body" id="detailBody">
+        <div class="detail-loading"><i class="fa-solid fa-spinner fa-spin"></i> กำลังโหลด...</div>
+      </div>
+
+      <!-- Hidden (compat) -->
+      <div id="detailSelectAllBar" style="display:none;">
+        <span id="detailSelectAllCount"></span>
+        <button id="detailSelectAllBtn"></button>
+      </div>
+
+      <!-- FOOTER BAR -->
+      <div id="detailTotalBar" style="display:none;flex-direction:column;gap:0;flex-shrink:0;">
+        <!-- รวม + ถ่ายทะเบียน -->
+        <div
+          style="background:var(--red-light);border-top:1px solid var(--border-red);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div>
+            <div class="detail-total-label">รวมทั้งหมด</div>
+            <div class="detail-total-val" id="detailTotalVal">0 ออเดอร์</div>
+          </div>
+          <button id="shootPlateBtn" onclick="shootPlate()"
+          title="ถ่ายรูปทะเบียน"
+          style="display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1e3a8a,#2563eb);color:#fff;border:none;border-radius:50%;width:46px;height:46px;font-size:1.1rem;cursor:pointer;box-shadow:0 3px 14px rgba(37,99,235,.35);flex-shrink:0;transition:transform .18s,box-shadow .18s;"
+          onmouseover="this.style.transform='scale(1.12)';this.style.boxShadow='0 6px 20px rgba(37,99,235,.45)'"
+          onmouseout="this.style.transform='';this.style.boxShadow='0 3px 14px rgba(37,99,235,.35)'">
+          <i class="fa-solid fa-camera"></i>
+        </button>
+        </div>
+        <!-- ปุ่มยืนยัน (แสดงเฉพาะตอนมีที่ติ๊กอยู่) -->
+        <div id="confirmBar"
+          style="display:none;background:#fff;border-top:1px solid var(--border);padding:10px 16px;align-items:center;justify-content:space-between;gap:10px;">
+          <span id="confirmBarCount" style="font-size:.82rem;font-weight:700;color:var(--text-sub);"></span>
+          <button onclick="confirmDelivered()"
+          style="display:flex;align-items:center;gap:6px;background:linear-gradient(135deg,var(--green),#15803d);color:#fff;border:none;border-radius:8px;padding:9px 18px;font-family:var(--font);font-size:.88rem;font-weight:800;cursor:pointer;box-shadow:0 3px 12px rgba(22,163,74,.3);white-space:nowrap;">
+          <i class="fa-solid fa-circle-check"></i> ยืนยันส่งสำเร็จ
+        </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Lookup Search Modal (Product Location & Carrier Code) -->
+  <div class="lookup-modal-ov" id="lookupModalOv" onclick="if(event.target===this)closeLookupModal()">
+    <div class="lookup-modal-box">
+      <div class="lookup-modal-hdr">
+        <div class="lookup-modal-title">
+          <i class="fa-solid fa-magnifying-glass-location"></i>
+          <span id="lookupModalTitle">ค้นหาตำแหน่งสินค้า & รหัสขนส่ง</span>
+        </div>
+        <div class="lookup-hdr-actions">
+          <button class="lookup-icon-btn" id="lookupRefreshBtn" onclick="refreshLookupData()" title="รีเฟรชข้อมูลล่าสุด">
+            <i class="fa-solid fa-arrows-rotate"></i>
+          </button>
+          <button class="lookup-icon-btn" onclick="closeLookupModal()" title="ปิด">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="lookup-modal-controls">
+        <div class="lookup-tabs">
+          <button class="lookup-tab-btn active" id="lookupTabProduct" onclick="switchLookupTab('product')">
+            <i class="fa-solid fa-boxes-stacked"></i> <span id="lookupTabProdLbl">รหัสสินค้า / ตำแหน่ง</span>
+          </button>
+          <button class="lookup-tab-btn" id="lookupTabCarrier" onclick="switchLookupTab('carrier')">
+            <i class="fa-solid fa-truck-fast"></i> <span id="lookupTabCarrLbl">รหัสขนส่ง</span>
+          </button>
+        </div>
+        <div class="lookup-search-box">
+          <i class="fa-solid fa-magnifying-glass s-ico"></i>
+          <input type="text" id="lookupSearchInput" class="lookup-search-input"
+            placeholder="พิมพ์รหัสสินค้า, ชื่อสินค้า หรือตำแหน่ง..."
+            autocomplete="off"
+            oninput="onLookupSearchInput()">
+          <button class="lookup-clear-btn" id="lookupClearBtn" onclick="clearLookupSearch()">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="lookup-meta-bar">
+          <span id="lookupMetaCount">พร้อมค้นหา</span>
+          <span id="lookupMetaHint"></span>
+        </div>
+      </div>
+
+      <div class="lookup-modal-body" id="lookupModalBody">
+        <div class="lookup-empty-state">
+          <span class="le-ico">🔍</span>
+          <div>พิมพ์คำค้นหาเพื่อดูข้อมูล</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Camera input สำหรับถ่ายทะเบียน -->
+  <input type="file" id="plateCamera" accept="image/*" capture="environment"
+    style="display:none" onchange="handlePlatePhoto(event)">
+
+
+  <!-- ==================== SCRIPT ==================== -->
+  <script>
+    'use strict';
+
+const BOX_OPTIONS = ['PKB21 (NO.6)', 'PKB20 (NO.9)', 'PKB19 (NO.13)', 'PKB24 (NO.16)', 'PKB23 (NO.14)', 'PKB22 (NO.12)', 'อื่นๆ (ระบุเอง)'];
+const CARRIERS = [
+  { group: '📦 มาร์เก็ตเพลส', items: ['Shopee Express', 'Lazada Logistics', 'TikTok Shop', 'JD Central'] },
+  { group: '🚚 ขนส่งเอกชน', items: ['Flash Express', 'J&T Express', 'Kerry Express', 'SCG Express', 'Best Express', 'Alpha Fast', 'Ninja Van', 'DHL Express', 'FedEx', 'TNT'] },
+  { group: '🏛️ ไปรษณีย์', items: ['EMS', 'ไปรษณีย์ไทย (ลงทะเบียน)', 'ไปรษณีย์ไทย (ธรรมดา)'] },
+  { group: '🛵 ส่งด่วน', items: ['Lalamove', 'Grab Express', 'LINE MAN'] }
+];
+const ALL_CARRIERS = CARRIERS.flatMap(g => g.items);
+const DAYS = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+const MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+
+let photos = [], activeMode = 'mob', detailCarrier = '', toastTimer = null;
+let custCarrierMap = {};
+let deliveryStatus = {};
+
+const PLATFORM = (() => {
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod/.test(ua)) return 'ios';
+  if (/Android/.test(ua)) return 'android';
+  return 'desktop';
+})();
+
+/* ── Dashboard ── */
+function openDashboard() {
+  google.script.run
+    .withSuccessHandler(url => { window.top.location.href = url; })
+    .getDashboardUrl();
+}
+
+/* ── Init ── */
+window.onload = () => {
+  initPinGuard();
+  const d = new Date();
+  const label = `วัน${DAYS[d.getDay()]}ที่ ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear() + 543}`;
+  ['mob', 'desk'].forEach(m => { const el = document.getElementById(m + '-today'); if (el) el.textContent = label; });
+
+  const pad = n => String(n).padStart(2, '0');
+  const todayVal = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const sidebarDate = document.getElementById('sidebarDateInput');
+  if (sidebarDate) sidebarDate.value = todayVal;
+  const mobDate = document.getElementById('mobDateInput');
+  if (mobDate) mobDate.value = todayVal;
+
+  addBoxRow('mob');
+  addBoxRow('desk');
+  loadCustCarrierMap();
+  updateSummary();
+
+  const applyLayout = () => {
+    const isDesktop = window.innerWidth >= 768;
+    document.querySelector('.layout-mobile').style.display = isDesktop ? 'none' : 'block';
+    document.querySelector('.layout-desktop').style.display = isDesktop ? 'flex' : 'none';
+    activeMode = isDesktop ? 'desk' : 'mob';
+  };
+  applyLayout();
+  window.addEventListener('resize', applyLayout);
+};
+
+/* ── Helpers ── */
+const getDateStr = () => {
+  const d = new Date(); const pad = n => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${d.getFullYear()}`;
+};
+const getIV = () => { const el = document.getElementById(activeMode + '-ivDigits'); return 'IV690' + (el ? el.value.trim() : ''); };
+const getQty = () => { const el = document.getElementById(activeMode + '-ivQtyInput'); return parseInt(el?.value) || 1; };
+const getCustomerCode = () => { const el = document.getElementById(activeMode + '-customerCode'); return el?.value.trim() || ''; };
+const getPhotoFilename = seq => `${getIV()}_${getDateStr()}_${String(seq).padStart(2, '0')}.jpg`;
+const getSidebarDateStr = () => {
+  const val = document.getElementById('sidebarDateInput')?.value;
+  if (!val) return ''; const [y, m, d] = val.split('-'); return `${d}/${m}/${y}`;
+};
+const getSidebarDateLabel = () => {
+  const val = document.getElementById('sidebarDateInput')?.value;
+  if (!val) return '—'; const [y, m, d] = val.split('-');
+  return `${parseInt(d)} ${MONTHS[parseInt(m) - 1]} ${parseInt(y) + 543}`;
+};
+const getMobDateStr = () => {
+  const val = document.getElementById('mobDateInput')?.value;
+  if (!val) return getSidebarDateStr(); const [y, m, d] = val.split('-'); return `${d}/${m}/${y}`;
+};
+const getMobDateLabel = () => {
+  const val = document.getElementById('mobDateInput')?.value;
+  if (!val) return '—'; const [y, m, d] = val.split('-');
+  return `${parseInt(d)} ${MONTHS[parseInt(m) - 1]} ${parseInt(y) + 543}`;
+};
+
+function onSidebarDateChange() {
+  const dateInput = document.getElementById('sidebarDateInput');
+  if (dateInput) dateInput.classList.add('loading');
+  const deskList = document.getElementById('desk-carrier-list');
+  if (deskList) deskList.innerHTML = `<div style="color:var(--text-muted);font-size:.82rem;padding:16px;text-align:center;line-height:1.6;"><i class="fa-solid fa-spinner fa-spin" style="font-size:1.2rem;color:var(--red);margin-bottom:8px;display:block;"></i>กำลังโหลดข้อมูล...</div>`;
+  ['desk-stat-orders', 'desk-stat-carriers', 'desk-stat-pieces'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="font-size:.9rem;color:var(--text-muted)"></i>';
+  });
+  updateSummary();
+  setTimeout(() => { if (dateInput) dateInput.classList.remove('loading'); }, 1500);
+}
+
+function onMobDateChange() {
+  const mobList = document.getElementById('mob-carrier-list');
+  if (mobList) mobList.innerHTML = `<div style="color:var(--text-muted);font-size:.82rem;padding:8px 0;"><i class="fa-solid fa-spinner fa-spin" style="color:var(--red);margin-right:6px;"></i>กำลังโหลด...</div>`;
+  updateSummary();
+}
+
+function onIVInput(el) { el.value = el.value.replace(/[^0-9]/g, ''); refreshPhotoLabels(); }
+function onIVKeydown(e) {
+  const A = ['Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
+  if (!A.includes(e.key) && !(e.key >= '0' && e.key <= '9')) e.preventDefault();
+}
+function onQtyInput(el) {
+  let v = parseInt(el.value) || 1; v = Math.max(1, Math.min(999, v)); el.value = v;
+  const prefix = el.id.split('-')[0];
+  const disp = document.getElementById(prefix + '-ivQtyDisplay');
+  if (disp) disp.textContent = v;
+}
+
+/* ── Customer-Carrier Inline Dropdown ── */
+function loadCustCarrierMap() {
+  google.script.run
+    .withSuccessHandler(map => { custCarrierMap = map || {}; })
+    .getCustomerCarrierMap();
+}
+
+function onCustomerInput(mode) {
+  refreshPhotoLabels();
+  const input = document.getElementById(mode + '-customerCode');
+  const dd = document.getElementById(mode + '-cust-carrier-dd');
+  const q = (input?.value || '').trim();
+  dd.innerHTML = '';
+  if (!q) { dd.classList.remove('show'); return; }
+  const matched = Object.entries(custCarrierMap)
+    .filter(([code]) => code.toLowerCase().includes(q.toLowerCase()))
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .slice(0, 5);
+  if (!matched.length) {
+    dd.innerHTML = `<div class="ccd-empty">ไม่พบรหัสในระบบ</div>`;
+    dd.classList.add('show');
+    return;
+  }
+  matched.forEach(([code, carriers]) => {
+    const hdr = document.createElement('div');
+    hdr.className = 'ccd-header';
+    hdr.textContent = code;
+    dd.appendChild(hdr);
+    const pillWrap = document.createElement('div');
+    pillWrap.className = 'ccd-pill-wrap';
+    carriers.forEach(c => {
+      const pill = document.createElement('span');
+      pill.className = 'ccd-pill';
+      pill.textContent = c;
+      pill.onmousedown = () => pickCarrier(mode, code, c);
+      pillWrap.appendChild(pill);
+    });
+    dd.appendChild(pillWrap);
+  });
+  dd.classList.add('show');
+}
+
+function pickCarrier(mode, custCode, carrier) {
+  const custEl = document.getElementById(mode + '-customerCode');
+  if (custEl) custEl.value = custCode;
+  const shipEl = document.getElementById(mode + '-shippingCode');
+  if (shipEl) shipEl.value = carrier;
+  document.getElementById(mode + '-cust-carrier-dd').classList.remove('show');
+  if (custEl) custEl.blur();
+  refreshPhotoLabels();
+  setTimeout(() => {
+    const ivEl = document.getElementById(mode + '-ivDigits');
+    if (ivEl) { ivEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); ivEl.focus(); }
+  }, 300);
+}
+
+function hideCustomerDropdown(mode) {
+  setTimeout(() => {
+    const dd = document.getElementById(mode + '-cust-carrier-dd');
+    if (dd) dd.classList.remove('show');
+  }, 180);
+}
+
+/* ── Carrier Search ── */
+function onCarrierSearch(mode) {
+  const input = document.getElementById(mode + '-shippingCode');
+  const dd = document.getElementById(mode + '-carrier-dropdown');
+  const q = input.value.toLowerCase();
+  dd.innerHTML = '';
+  const highlight = (text, q) => {
+    const i = text.toLowerCase().indexOf(q);
+    if (i === -1) return text;
+    return text.slice(0, i) + `<strong style="color:var(--red)">${text.slice(i, i + q.length)}</strong>` + text.slice(i + q.length);
+  };
+  const makeOpt = name => {
+    const div = document.createElement('div'); div.className = 'c-opt';
+    div.innerHTML = q ? highlight(name, q) : name;
+    div.onmousedown = () => selectCarrier(name, mode);
+    return div;
+  };
+  if (q) {
+    const r = ALL_CARRIERS.filter(c => c.toLowerCase().includes(q));
+    if (r.length === 0) dd.innerHTML = `<div class="c-opt" style="color:var(--text-muted)">ไม่พบ — ใช้ที่พิมพ์ได้เลย</div>`;
+    else r.forEach(n => dd.appendChild(makeOpt(n)));
+  } else {
+    CARRIERS.forEach(g => {
+      const grp = document.createElement('div'); grp.className = 'c-opt-group'; grp.textContent = g.group; dd.appendChild(grp);
+      g.items.forEach(n => dd.appendChild(makeOpt(n)));
+    });
+  }
+  dd.classList.add('show');
+}
+function selectCarrier(name, mode) {
+  document.getElementById(mode + '-shippingCode').value = name;
+  document.getElementById(mode + '-carrier-dropdown').classList.remove('show');
+}
+function hideCarrierDropdown(mode) {
+  setTimeout(() => document.getElementById(mode + '-carrier-dropdown').classList.remove('show'), 150);
+}
+
+/* ── Box Rows ── */
+function addBoxRow(mode) {
+  const container = document.getElementById(mode + '-box-container');
+  const opts = BOX_OPTIONS.map(o => `<option value="${o}">${o}</option>`).join('');
+  const div = document.createElement('div'); div.className = 'box-row';
+  div.innerHTML = `<span class="remove-btn" onclick="this.parentElement.remove()"><i class="fa-solid fa-circle-xmark"></i></span><div class="box-row-grid"><select class="form-select box-code" required onchange="onBoxChange(this)"><option value="" disabled selected>เลือกไซส์...</option>${opts}</select><input type="number" class="form-control box-count" value="1" min="1" style="text-align:center;padding:9px 6px"></div><div class="custom-size-wrap box-custom-wrap"><input type="text" class="form-control box-custom-input" placeholder="ระบุขนาด เช่น 30×20×15 cm" style="margin-top:8px"></div>`;
+  container.appendChild(div);
+}
+function onBoxChange(sel) {
+  const wrap = sel.closest('.box-row').querySelector('.box-custom-wrap');
+  if (sel.value === 'อื่นๆ (ระบุเอง)') { wrap.classList.add('show'); wrap.querySelector('.box-custom-input').focus(); }
+  else { wrap.classList.remove('show'); wrap.querySelector('.box-custom-input').value = ''; }
+}
+function getBoxValue(row) {
+  const code = row.querySelector('.box-code').value;
+  if (code === 'อื่นๆ (ระบุเอง)') return row.querySelector('.box-custom-input').value.trim() || 'อื่นๆ';
+  return code;
+}
+
+/* ── Photos ── */
+function handlePhotoAdd(event, mode) {
+  const file = event.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => { photos.push({ dataUrl: e.target.result, seq: photos.length + 1 }); renderAllPhotoGrids(); };
+  reader.readAsDataURL(file); event.target.value = '';
+}
+function deletePhoto(seq) {
+  photos = photos.filter(p => p.seq !== seq).map((p, i) => ({ ...p, seq: i + 1 }));
+  renderAllPhotoGrids();
+}
+function renderAllPhotoGrids() { ['mob', 'desk'].forEach(m => renderPhotoGrid(m)); }
+function renderPhotoGrid(mode) {
+  const grid = document.getElementById(mode + '-photo-grid');
+  const countWrap = document.getElementById(mode + '-photo-count-wrap');
+  const countText = document.getElementById(mode + '-photo-count-text');
+  const hint = document.getElementById(mode + '-photo-hint');
+  if (!grid) return;
+  grid.innerHTML = '';
+  photos.forEach(p => {
+    const fname = getPhotoFilename(p.seq);
+    const item = document.createElement('div'); item.className = 'photo-item';
+    item.innerHTML = `<img src="${p.dataUrl}" alt="รูป ${p.seq}"><div class="photo-badge">${fname}</div><button class="photo-del" onmousedown="deletePhoto(${p.seq})"><i class="fa-solid fa-xmark"></i></button>`;
+    grid.appendChild(item);
+  });
+  if (photos.length > 0) {
+    if (countWrap) countWrap.style.display = 'block';
+    if (countText) countText.textContent = `${photos.length} รูปแล้ว`;
+    if (hint) hint.textContent = '+ เพิ่มรูป';
+  } else {
+    if (countWrap) countWrap.style.display = 'none';
+    if (hint) hint.textContent = mode === 'desk' ? 'กดเพื่อเลือกรูปภาพ' : 'กดเพื่อเปิดกล้อง';
+  }
+}
+function refreshPhotoLabels() { if (photos.length > 0) renderAllPhotoGrids(); }
+
+/* ── Save Photos ── */
+function dataUrlToFile(dataUrl, filename) {
+  const [header, data] = dataUrl.split(',');
+  const mime = header.match(/:(.*?);/)[1];
+  const bytes = atob(data); const arr = new Uint8Array(bytes.length);
+  for (let i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
+  return new File([arr], filename, { type: mime });
+}
+async function savePhotosAndContinue(callback) {
+  if (photos.length === 0) { callback(); return; }
+  const files = photos.map(p => dataUrlToFile(p.dataUrl, getPhotoFilename(p.seq)));
+  if (PLATFORM === 'desktop' || PLATFORM === 'android') {
+    files.forEach(f => {
+      const url = URL.createObjectURL(f); const a = document.createElement('a');
+      a.href = url; a.download = f.name; document.body.appendChild(a); a.click();
+      document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 1500);
+    });
+    callback(); return;
+  }
+  if (navigator.canShare?.({ files })) {
+    try { await navigator.share({ files, title: 'Pack Station Pro' }); }
+    catch (e) { if (e.name !== 'AbortError') console.warn(e); }
+    callback(); return;
+  }
+  window._saveDoneCb = callback;
+  showLongPressFallback(files);
+}
+function showLongPressFallback(files) {
+  const overlay = document.createElement('div'); overlay.className = 'save-overlay';
+  const box = document.createElement('div'); box.className = 'save-box';
+  let html = `<div class="save-header"><div style="font-size:2rem">📸</div><h3>บันทึกรูปภาพ</h3><p>กดค้างที่รูป → "บันทึกรูปภาพ"</p></div>`;
+  files.forEach(f => {
+    const url = URL.createObjectURL(f);
+    html += `<div style="margin-bottom:12px"><div class="save-photo-name">📁 ${f.name}</div><img class="save-photo-img" src="${url}" alt="${f.name}"></div>`;
+  });
+  html += `<button class="btn-done" onclick="this.closest('.save-overlay').remove(); window._saveDoneCb?.()">✅ บันทึกรูปแล้ว — ดำเนินการต่อ</button>`;
+  box.innerHTML = html; overlay.appendChild(box); document.body.appendChild(overlay);
+}
+
+/* ── Submit ── */
+function proceedSave() {
+  const mode = activeMode;
+  const btn = document.getElementById(mode + '-btnSubmit');
+  const orig = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right:8px"></i>กำลังบันทึก...';
+  const payload = {
+    ivNumber: getIV(),
+    shippingCode: document.getElementById(mode + '-shippingCode').value.trim(),
+    qty: getQty(),
+    customerCode: getCustomerCode(),
+    boxes: [...document.querySelectorAll(`#${mode}-box-container .box-row`)].map(row => ({
+      code: getBoxValue(row),
+      count: row.querySelector('.box-count').value
+    }))
+  };
+  savePhotosAndContinue(() => {
+    google.script.run
+      .withSuccessHandler(() => {
+        showToast('บันทึกสำเร็จ! ✨', 'success', 1800);
+        fireConfetti();
+        resetForm();
+        btn.disabled = false;
+        btn.innerHTML = orig;
+        updateSummary();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        document.getElementById(mode + '-customerCode')?.focus();
+      })
+      .withFailureHandler(err => {
+        showToast('บันทึกไม่สำเร็จ: ' + err.message, 'error', 3000);
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      })
+      .saveData(payload);
+  });
+}
+
+function resetForm() {
+  ['mob', 'desk'].forEach(m => {
+    ['customerCode', 'ivDigits', 'shippingCode'].forEach(id => {
+      const el = document.getElementById(`${m}-${id}`); if (el) el.value = '';
+    });
+    const qI = document.getElementById(`${m}-ivQtyInput`);
+    const qD = document.getElementById(`${m}-ivQtyDisplay`);
+    if (qI) qI.value = 1; if (qD) qD.textContent = '1';
+    const bc = document.getElementById(`${m}-box-container`);
+    if (bc) { bc.innerHTML = ''; addBoxRow(m); }
+    const dd = document.getElementById(`${m}-cust-carrier-dd`);
+    if (dd) dd.classList.remove('show');
+  });
+  photos = [];
+  renderAllPhotoGrids();
+}
+
+/* ── Tick / Confirm Delivery ── */
+
+// แค่ติ๊ก UI — ยังไม่บันทึก server
+function tickOrder(el) {
+  if (!_isAdmin) return;
+  el.classList.toggle('done');
+  refreshSelectAllTopBtn();
+  refreshConfirmBar();
+}
+
+// alias เผื่อมีที่อื่นเรียก
+function toggleDelivered(ivNumber, el) {
+  tickOrder(el);
+}
+
+// กด "เลือกทั้งหมด" = ติ๊กทุกอัน / ยกเลิกทุกอัน (ไม่ส่ง server)
+function selectAllTick() {
+  if (!_isAdmin) return;
+  const checks = document.querySelectorAll('#detailBody .order-check');
+  const allDone = [...checks].every(el => el.classList.contains('done'));
+  checks.forEach(el => {
+    if (allDone) el.classList.remove('done');
+    else el.classList.add('done');
+  });
+  refreshSelectAllTopBtn();
+  refreshConfirmBar();
+}
+
+// อัปเดตปุ่มเลือกทั้งหมด
+function refreshSelectAllTopBtn(orders) {
+  const topBtn = document.getElementById('selectAllTopBtn');
+  if (!topBtn) return;
+  const checks = document.querySelectorAll('#detailBody .order-check');
+  if (checks.length === 0) { topBtn.style.display = 'none'; return; }
+  topBtn.style.display = 'inline-flex';
+  const allDone = [...checks].every(el => el.classList.contains('done'));
+  if (allDone) {
+    topBtn.innerHTML = '<i class="fa-solid fa-rotate-left"></i> ยกเลิกทั้งหมด';
+  } else {
+    topBtn.innerHTML = '<i class="fa-solid fa-check-double"></i> เลือกทั้งหมด';
+  }
+}
+
+// อัปเดต confirm bar
+function refreshConfirmBar() {
+  const confirmBar = document.getElementById('confirmBar');
+  const confirmBarCount = document.getElementById('confirmBarCount');
+  if (!confirmBar) return;
+  const checks = document.querySelectorAll('#detailBody .order-check.done');
+  const pendingIVs = [...checks]
+    .map(el => el.dataset.iv)
+    .filter(iv => iv && (deliveryStatus[iv] || '') !== 'ส่งสำเร็จ');
+  if (pendingIVs.length > 0) {
+    confirmBar.style.display = 'flex';
+    confirmBarCount.textContent = `เลือกไว้ ${pendingIVs.length} รายการ`;
+  } else {
+    confirmBar.style.display = 'none';
+  }
+}
+
+// กด "ยืนยันส่งสำเร็จ" = ส่งไป server
+function confirmDelivered() {
+  if (!_isAdmin) return;
+  if (!document.getElementById('plateSectionWrap')) {
+    showToast('📷 ต้องถ่ายรูปทะเบียนก่อน', 'error', 2500);
+    return;
+  }
+  const isDesktop = window.innerWidth >= 768;
+  const dateStr = isDesktop ? getSidebarDateStr() : getMobDateStr();
+  const checks = document.querySelectorAll('#detailBody .order-check.done');
+  const pendingIVs = [...checks]
+    .map(el => el.dataset.iv)
+    .filter(iv => iv && (deliveryStatus[iv] || '') !== 'ส่งสำเร็จ');
+  if (pendingIVs.length === 0) return;
+
+  // อัปเดต local state ทันที
+  pendingIVs.forEach(iv => { deliveryStatus[iv] = 'ส่งสำเร็จ'; });
+
+  const confirmBar = document.getElementById('confirmBar');
+  if (confirmBar) {
+    document.getElementById('confirmBarCount').textContent = 'กำลังบันทึก...';
+  }
+
+  google.script.run
+    .withSuccessHandler(count => {
+      showToast(`✅ บันทึกส่งสำเร็จ ${count} IV แล้ว`, 'success', 2200);
+      updateSummary();
+      const carrier = detailCarrier;
+      closeDetail();
+      setTimeout(() => openDetail(carrier), 300);
+    })
+    .withFailureHandler(err => {
+      showToast('ผิดพลาด: ' + err.message, 'error', 3000);
+      const carrier = detailCarrier;
+      closeDetail();
+      setTimeout(() => openDetail(carrier), 300);
+    })
+    .markAllDelivered(detailCarrier, dateStr);
+}
+
+// alias
+function selectAllDelivered() { confirmDelivered(); }
+function showSelectAllConfirm() { selectAllTick(); }
+function closeSelectAllConfirm() {}
+
+/* ── Summary ── */
+function updateSummary() {
+  const isDesktop = window.innerWidth >= 768;
+  const dateStr = isDesktop ? getSidebarDateStr() : getMobDateStr();
+  google.script.run.withSuccessHandler(result => {
+    const stats = (result && result.stats) ? result.stats : (result || {});
+    const totalPieces = (result && result.totalPieces != null) ? result.totalPieces : '—';
+    const keys = Object.keys(stats);
+    const totalOrders = keys.reduce((s, k) => s + (stats[k] || 0), 0);
+
+    const mobList = document.getElementById('mob-carrier-list');
+    if (mobList) {
+      mobList.innerHTML = '';
+      if (keys.length === 0) {
+        mobList.innerHTML = '<div style="color:var(--text-muted);font-size:.85rem;padding:4px 0 10px;">ยังไม่มีข้อมูลในวันที่เลือก</div>';
+      } else {
+        keys.forEach((name, idx) => {
+          const card = document.createElement('div');
+          card.className = 'carrier-card';
+          card.style.animationDelay = `${idx * .05}s`;
+          const count = stats[name];
+          const doneCount = (result.doneStats && result.doneStats[name]) || 0;
+          const allDone = doneCount >= count;
+          const partial = doneCount > 0 && doneCount < count;
+          const remaining = count - doneCount;
+          const statusHtml = allDone
+            ? `<span class="c-status all-done"><i class="fa-solid fa-circle-check"></i> ส่งครบแล้ว</span>`
+            : partial
+              ? `<span class="c-status partial">✅${doneCount} · ⏳${remaining}</span>`
+              : `<span class="c-status">⏳ ยังไม่ส่ง ${remaining} รายการ</span>`;
+          if (allDone) card.classList.add('carrier-all-done');
+          else if (partial) card.classList.add('carrier-partial');
+          card.innerHTML = `<span class="c-name">${name}</span><span class="c-count">${count}</span><span class="c-unit">ออเดอร์</span>${statusHtml}`;
+          card.onclick = () => onCarrierClick(name);
+          mobList.appendChild(card);
+        });
+      }
+    }
+
+    const deskList = document.getElementById('desk-carrier-list');
+    if (deskList) {
+      deskList.innerHTML = '';
+      if (keys.length === 0) {
+        deskList.innerHTML = `<div style="color:var(--text-muted);font-size:.82rem;padding:16px;text-align:center;line-height:1.6;"><div style="font-size:1.5rem;margin-bottom:6px;">📭</div>ไม่มีข้อมูลในวันที่เลือก</div>`;
+      } else {
+        keys.forEach((name, idx) => {
+          const item = document.createElement('div');
+          item.className = 'desk-carrier-item';
+          item.style.animationDelay = `${idx * .04}s`;
+          const count = stats[name];
+          const doneCount = (result.doneStats && result.doneStats[name]) || 0;
+          const allDone = doneCount >= count;
+          const partial = doneCount > 0 && doneCount < count;
+          const remaining = count - doneCount;
+          const statusIcon = allDone
+            ? `<span class="dc-status" style="color:var(--green)"><i class="fa-solid fa-circle-check"></i> ครบแล้ว</span>`
+            : partial
+              ? `<span class="dc-status" style="color:#e65100;font-size:.62rem;">✅${doneCount}/⏳${remaining}</span>`
+              : `<span class="dc-status" style="color:var(--text-muted);font-size:.62rem;">⏳${remaining}</span>`;
+          if (allDone) { item.style.background = 'var(--green-bg)'; item.style.borderColor = 'rgba(22,163,74,.2)'; }
+          const countStyle = allDone
+            ? `background:linear-gradient(135deg,#15803d,var(--green));box-shadow:0 2px 8px rgba(22,163,74,.3);`
+            : partial
+              ? `background:linear-gradient(135deg,#c2410c,#e65100);box-shadow:0 2px 8px rgba(230,115,0,.25);`
+              : '';
+          item.innerHTML = `<span class="desk-carrier-name">${name}</span><div style="display:flex;align-items:center;gap:4px;">${statusIcon}<span class="desk-carrier-count" style="${countStyle}">${count}</span></div>`;
+          item.onclick = () => onCarrierClick(name);
+          deskList.appendChild(item);
+        });
+      }
+    }
+
+    const so = document.getElementById('desk-stat-orders');
+    const sc = document.getElementById('desk-stat-carriers');
+    const sp = document.getElementById('desk-stat-pieces');
+    if (so) so.textContent = totalOrders;
+    if (sc) sc.textContent = keys.length;
+    if (sp) sp.textContent = totalPieces;
+
+  }).getCarrierSummary(dateStr);
+}
+
+/* ── Detail Popup ── */
+function openDetail(carrierName) {
+  const isDesktop = window.innerWidth >= 768;
+  detailCarrier = carrierName;
+  document.getElementById('detailCarrierTitle').textContent = carrierName;
+  document.getElementById('detailCarrierBadge').textContent = '...';
+  const dateLabel = document.getElementById('detailDateDisplay');
+  if (dateLabel) dateLabel.textContent = isDesktop ? getSidebarDateLabel() : getMobDateLabel();
+  document.getElementById('detailOverlay').classList.add('show');
+
+  const dateStr = isDesktop ? getSidebarDateStr() : getMobDateStr();
+  const body = document.getElementById('detailBody');
+  const totalBar = document.getElementById('detailTotalBar');
+  if (totalBar) totalBar.style.display = 'none';
+  const confirmBar = document.getElementById('confirmBar');
+  if (confirmBar) confirmBar.style.display = 'none';
+  const topBtn = document.getElementById('selectAllTopBtn');
+  if (topBtn) topBtn.style.display = 'none';
+
+  const oldPlate = document.getElementById('plateSectionWrap');
+  if (oldPlate) oldPlate.remove();
+
+  body.innerHTML = '<div class="detail-loading"><i class="fa-solid fa-spinner fa-spin"></i> กำลังโหลด...</div>';
+
+  google.script.run
+    .withSuccessHandler(({ status, orders, plateUrl }) => {
+      deliveryStatus = status || {};
+      renderDetailOrders(orders || []);
+      if (plateUrl) {
+        showPlateInPopup(plateUrl, isDesktop ? getSidebarDateLabel() : getMobDateLabel());
+      }
+    })
+    .withFailureHandler(() => {
+      body.innerHTML = `<div class="detail-empty"><span class="e-icon">⚠️</span><span>โหลดข้อมูลไม่สำเร็จ</span></div>`;
+    })
+    .getCarrierDetailData(carrierName, dateStr);
+}
+
+function closeDetail() { document.getElementById('detailOverlay').classList.remove('show'); }
+function closeDetailOutside(e) { if (e.target === document.getElementById('detailOverlay')) closeDetail(); }
+function onCarrierClick(carrierName) { openDetail(carrierName); }
+
+function renderDetailOrders(orders) {
+  const body = document.getElementById('detailBody');
+  const totalBar = document.getElementById('detailTotalBar');
+  document.getElementById('detailCarrierBadge').textContent = `${orders.length} ออเดอร์`;
+
+  if (orders.length === 0) {
+    body.innerHTML = `<div class="detail-empty"><span class="e-icon">📭</span><span>ไม่มีข้อมูลในวันที่เลือก</span></div>`;
+    if (totalBar) totalBar.style.display = 'none';
+    const topBtn = document.getElementById('selectAllTopBtn');
+    if (topBtn) topBtn.style.display = 'none';
+    return;
+  }
+
+  body.innerHTML = '';
+  orders.forEach((o, i) => {
+    const row = document.createElement('div');
+    row.className = 'order-row';
+    row.style.animationDelay = `${i * .04}s`;
+    const boxText = (o.boxes || []).map(b => `${b.code} ×${b.count}`).join(', ');
+    const cusBadge = o.customerCode
+      ? `<span class="order-customer"><i class="fa-solid fa-user" style="font-size:.6rem"></i> ${o.customerCode}</span>`
+      : '';
+    const isDone = (deliveryStatus[o.ivNumber] || '') === 'ส่งสำเร็จ';
+    row.innerHTML = `
+      <div class="order-num">${i + 1}</div>
+      <div class="order-info">
+        ${cusBadge}
+        <span class="order-iv">${o.ivNumber}</span>
+        <span class="order-boxes"><i class="fa-solid fa-box" style="font-size:.6rem;margin-right:3px"></i>${boxText || '—'}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="order-qty-badge">
+          <span class="order-qty-num">${o.qty}</span>
+          <span class="order-qty-lbl">ชิ้น</span>
+        </div>
+        <div class="order-check${isDone ? ' done' : ''}"
+             data-iv="${o.ivNumber}"
+             title="${isDone ? 'ส่งสำเร็จแล้ว (กดเพื่อยกเลิก)' : 'กดเพื่อเลือก'}"
+             onclick="tickOrder(this)">
+          <i class="fa-solid fa-check"></i>
+        </div>
+      </div>`;
+    body.appendChild(row);
+  });
+
+  const totalQty = orders.reduce((s, o) => s + (Number(o.qty) || 0), 0);
+  document.getElementById('detailTotalVal').textContent = `${orders.length} ออเดอร์ / ${totalQty} ชิ้น`;
+  if (totalBar) totalBar.style.display = 'flex';
+
+  refreshSelectAllTopBtn();
+  refreshConfirmBar();
+}
+
+/* ── Toast / Modal ── */
+function showToast(msg, type = 'success', duration = 2000) {
+  const wrap = document.getElementById('toastWrap');
+  const box = document.getElementById('toastBox');
+  const icons = { success: '✅', error: '❌', warning: '⚠️' };
+  document.getElementById('toastIcon').textContent = icons[type] || '✅';
+  document.getElementById('toastMsg').textContent = msg;
+  box.className = `toast-box ${type}`;
+  wrap.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => wrap.classList.remove('show'), duration);
+}
+function showModal() { document.getElementById('confirmModal').classList.add('show'); }
+function closeModal() { document.getElementById('confirmModal').classList.remove('show'); }
+
+/* ── Confetti ── */
+function fireConfetti() {
+  const container = document.createElement('div');
+  container.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;pointer-events:none;z-index:999999;overflow:hidden;';
+  document.body.appendChild(container);
+  const colors = ['#e63946', '#16a34a', '#fbbf24', '#2563eb', '#9333ea'];
+  for (let i = 0; i < 70; i++) {
+    const p = document.createElement('div');
+    p.className = 'confetti-piece';
+    p.style.left = Math.random() * 100 + 'vw';
+    p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+    p.style.animation = `fall ${Math.random() * 1.5 + 1.5}s linear forwards`;
+    p.style.animationDelay = `${Math.random() * .4}s`;
+    if (Math.random() > .5) p.style.borderRadius = '50%';
+    if (Math.random() > .7) { p.style.width = '10px'; p.style.height = '10px'; }
+    container.appendChild(p);
+  }
+  setTimeout(() => container.remove(), 3500);
+}
+
+/* ── Stat Modal ── */
+let _smCache = null;
+
+function openStatModal(type) {
+  const ov = document.getElementById('statModalOv');
+  ov.style.display = 'flex';
+  document.getElementById('smBody').innerHTML =
+    '<div style="text-align:center;padding:40px;color:var(--text-muted);"><i class="fa-solid fa-spinner fa-spin" style="font-size:1.4rem;color:var(--red);"></i><div style="margin-top:10px;font-size:.88rem;">กำลังโหลด...</div></div>';
+  document.getElementById('smFooter').style.display = 'none';
+  const cfg = {
+    orders:   { title:'รายการออเดอร์วันนี้',  sub:'แยกตามขนส่ง',          icon:'fa-box-open',  bg:'linear-gradient(135deg,#c1121f,#e63946)' },
+    pieces:   { title:'ชิ้นทั้งหมด',           sub:'สรุปยอดชิ้นแยกขนส่ง',   icon:'fa-cube',      bg:'linear-gradient(135deg,#15803d,#16a34a)' },
+    carriers: { title:'ขนส่งที่ใช้วันนี้',     sub:'รายชื่อและจำนวนออเดอร์', icon:'fa-truck',     bg:'linear-gradient(135deg,#1e40af,#2563eb)' },
+  }[type];
+  document.getElementById('smIcon').style.background = cfg.bg;
+  document.getElementById('smIcon').innerHTML = `<i class="fa-solid ${cfg.icon}"></i>`;
+  document.getElementById('smTitle').textContent = cfg.title;
+  document.getElementById('smSub').textContent = cfg.sub;
+  const dateStr = getSidebarDateStr();
+  if (_smCache) { renderStatModal(type, _smCache); return; }
+  google.script.run
+    .withSuccessHandler(result => { _smCache = result; renderStatModal(type, result); })
+    .withFailureHandler(() => {
+      document.getElementById('smBody').innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted);">⚠️ โหลดข้อมูลไม่สำเร็จ</div>';
+    })
+    .getCarrierSummary(dateStr);
+}
+
+function renderStatModal(type, result) {
+  const stats = result.stats || {};
+  const doneStats = result.doneStats || {};
+  const keys = Object.keys(stats);
+  const body = document.getElementById('smBody');
+  const footer = document.getElementById('smFooter');
+
+  if (type === 'carriers') {
+    if (!keys.length) { body.innerHTML = _smEmpty('ไม่มีข้อมูลขนส่งในวันนี้'); footer.style.display = 'none'; return; }
+    const totalOrd = keys.reduce((s, k) => s + (stats[k] || 0), 0);
+    let html = `<table style="width:100%;border-collapse:collapse;"><thead><tr>
+      <th style="${_th()}">#</th><th style="${_th()}">ขนส่ง</th>
+      <th style="${_th()} text-align:right;">ออเดอร์</th>
+      <th style="${_th()} text-align:right;">ส่งแล้ว</th>
+      <th style="${_th()} text-align:right;">สถานะ</th>
+    </tr></thead><tbody>`;
+    keys.forEach((name, i) => {
+      const cnt = stats[name] || 0;
+      const done = doneStats[name] || 0;
+      const pct = cnt > 0 ? Math.round(done / cnt * 100) : 0;
+      const allDone = done >= cnt;
+      const badge = allDone
+        ? `<span style="background:#dcfce7;color:#15803d;padding:2px 9px;border-radius:20px;font-size:.7rem;font-weight:700;">✅ ครบ</span>`
+        : done > 0
+          ? `<span style="background:#fff7ed;color:#c2410c;padding:2px 9px;border-radius:20px;font-size:.7rem;font-weight:700;">${pct}%</span>`
+          : `<span style="background:var(--bg);color:var(--text-muted);padding:2px 9px;border-radius:20px;font-size:.7rem;font-weight:700;">รอส่ง</span>`;
+      html += `<tr style="background:${i % 2 ? '#fafafa' : '#fff'}">
+        <td style="${_td()} color:var(--text-muted);font-size:.75rem;">${i + 1}</td>
+        <td style="${_td()} font-weight:700;cursor:pointer;color:var(--red);" onclick="closeStatModal();onCarrierClick('${name.replace(/'/g, "\\'")}')">
+          <i class="fa-solid fa-truck" style="font-size:.7rem;margin-right:5px;opacity:.5"></i>${name}</td>
+        <td style="${_td()} text-align:right;font-weight:800;">${cnt}</td>
+        <td style="${_td()} text-align:right;color:var(--green);font-weight:700;">${done}</td>
+        <td style="${_td()} text-align:right;">${badge}</td>
+      </tr>`;
+    });
+    html += `</tbody></table>`;
+    body.innerHTML = html;
+    footer.style.display = 'block';
+    footer.innerHTML = `รวม <strong>${keys.length} ขนส่ง</strong> · <strong>${totalOrd} ออเดอร์</strong>`;
+  }
+  else if (type === 'pieces') {
+    if (!keys.length) { body.innerHTML = _smEmpty('ไม่มีข้อมูลในวันนี้'); footer.style.display = 'none'; return; }
+    const totalPieces = result.totalPieces || 0;
+    const totalOrd = keys.reduce((s, k) => s + (stats[k] || 0), 0);
+    const maxCnt = Math.max(...keys.map(k => stats[k] || 0), 1);
+    let html = `<table style="width:100%;border-collapse:collapse;"><thead><tr>
+      <th style="${_th()}">#</th><th style="${_th()}">ขนส่ง</th>
+      <th style="${_th()} text-align:right;">ออเดอร์</th>
+      <th style="${_th()} text-align:right;">สัดส่วน</th>
+    </tr></thead><tbody>`;
+    keys.sort((a, b) => (stats[b] || 0) - (stats[a] || 0)).forEach((name, i) => {
+      const cnt = stats[name] || 0;
+      const pct = totalOrd > 0 ? (cnt / totalOrd * 100).toFixed(1) : 0;
+      const barW = Math.round(cnt / maxCnt * 100);
+      html += `<tr style="background:${i % 2 ? '#fafafa' : '#fff'}">
+        <td style="${_td()} color:var(--text-muted);font-size:.75rem;">${i + 1}</td>
+        <td style="${_td()} font-weight:700;">${name}</td>
+        <td style="${_td()} text-align:right;font-weight:800;">${cnt}</td>
+        <td style="${_td()}">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <div style="flex:1;height:5px;background:var(--bg);border-radius:3px;overflow:hidden;min-width:50px;">
+              <div style="height:100%;width:${barW}%;background:linear-gradient(90deg,#15803d,#16a34a);border-radius:3px;"></div>
+            </div>
+            <span style="font-size:.72rem;font-weight:700;color:var(--text-sub);width:36px;text-align:right;">${pct}%</span>
+          </div>
+        </td>
+      </tr>`;
+    });
+    html += `</tbody></table>`;
+    body.innerHTML = html;
+    footer.style.display = 'block';
+    footer.innerHTML = `รวมทั้งหมด <strong>${totalPieces} ชิ้น</strong> จาก <strong>${totalOrd} ออเดอร์</strong>`;
+  }
+  else if (type === 'orders') {
+    if (!keys.length) { body.innerHTML = _smEmpty('ยังไม่มีออเดอร์ในวันนี้'); footer.style.display = 'none'; return; }
+    const totalOrd = keys.reduce((s, k) => s + (stats[k] || 0), 0);
+    const totalDone = keys.reduce((s, k) => s + (doneStats[k] || 0), 0);
+    let html = `<table style="width:100%;border-collapse:collapse;"><thead><tr>
+      <th style="${_th()}">#</th><th style="${_th()}">ขนส่ง</th>
+      <th style="${_th()} text-align:right;">ออเดอร์</th>
+      <th style="${_th()} text-align:right;">ส่งแล้ว</th>
+      <th style="${_th()} text-align:center;">รายละเอียด</th>
+    </tr></thead><tbody>`;
+    keys.sort((a, b) => (stats[b] || 0) - (stats[a] || 0)).forEach((name, i) => {
+      const cnt = stats[name] || 0;
+      const done = doneStats[name] || 0;
+      const allDone = done >= cnt;
+      const rowBg = allDone ? '#f0fdf4' : i % 2 ? '#fafafa' : '#fff';
+      html += `<tr style="background:${rowBg}">
+        <td style="${_td()} color:var(--text-muted);font-size:.75rem;">${i + 1}</td>
+        <td style="${_td()} font-weight:700;">${name}</td>
+        <td style="${_td()} text-align:right;font-size:1.05rem;font-weight:800;color:var(--red);">${cnt}</td>
+        <td style="${_td()} text-align:right;font-weight:700;color:${allDone ? 'var(--green)' : 'var(--text-sub)'};">
+          ${allDone ? '<i class="fa-solid fa-circle-check" style="margin-right:3px"></i>' : ''}${done}</td>
+        <td style="${_td()} text-align:center;">
+          <button onclick="closeStatModal();onCarrierClick('${name.replace(/'/g, "\\'")}');"
+            style="background:var(--red-light);border:1.5px solid var(--border-red);border-radius:8px;padding:5px 12px;font-family:var(--font);font-size:.75rem;font-weight:700;color:var(--red);cursor:pointer;">
+            <i class="fa-solid fa-list"></i> ดู
+          </button>
+        </td>
+      </tr>`;
+    });
+    html += `</tbody></table>`;
+    body.innerHTML = html;
+    footer.style.display = 'block';
+    footer.innerHTML = `รวม <strong>${totalOrd} ออเดอร์</strong> · ส่งแล้ว <strong style="color:var(--green)">${totalDone}</strong> · รอ <strong style="color:var(--red)">${totalOrd - totalDone}</strong>`;
+  }
+}
+
+function closeStatModal() {
+  document.getElementById('statModalOv').style.display = 'none';
+  _smCache = null;
+}
+
+function _th() { return 'padding:8px 12px;text-align:left;font-size:.68rem;font-weight:800;color:var(--text-sub);text-transform:uppercase;letter-spacing:.8px;background:var(--bg);border-bottom:1px solid var(--border);white-space:nowrap;'; }
+function _td() { return 'padding:10px 12px;font-size:.84rem;border-bottom:1px solid #f3f4f6;vertical-align:middle;'; }
+function _smEmpty(msg) { return `<div style="text-align:center;padding:40px 20px;color:var(--text-muted);"><div style="font-size:2rem;margin-bottom:8px;">📭</div><div style="font-size:.88rem;">${msg}</div></div>`; }
+
+/* ── Stock ── */
+function openStock() {
+  google.script.run
+    .withSuccessHandler(url => { window.top.location.href = url; })
+    .getStockUrl();
+}
+
+function openStockReport() {
+  google.script.run
+    .withSuccessHandler(url => { window.top.location.href = url; })
+    .getStockReportUrl();
+}
+
+/* ── Language System ── */
+const LANG = {
+  th: {
+    appTitle: '📦 PACK STATION PRO', appSub: 'ระบบบันทึกการแพ็กสินค้า',
+    dashBtn: 'Dashboard', stockBtn: '🏭 ดูสต็อก', langBtn: '🇲🇲 မြန်မာ',
+    summaryLabel: '📊 ยอดตามขนส่ง', summaryHint: 'กดดูรายละเอียด',
+    secOrder: 'ข้อมูลออเดอร์', secCarrier: 'ชื่อขนส่ง', secBox: 'ขนาดกล่อง', secPhoto: 'รูปถ่ายสินค้า',
+    custLabel: 'รหัสขนส่ง', custPrefix: 'รหัสขนส่ง',
+    ivLabel: 'เลขอ้างอิง IV690', ivHint: '* พิมพ์เฉพาะตัวเลขต่อจาก IV690', qtyLabel: 'จำนวนชิ้น',
+    custHolder: 'เช่น 00123 หรือ ABC001', carrierHolder: 'พิมพ์หรือเลือกขนส่ง...',
+    ivHolder: 'XXXX', customBoxHolder: 'ระบุขนาด เช่น 30×20×15 cm', selectBox: 'เลือกไซส์...',
+    addBox: '+ เพิ่มไซส์กล่อง', saveBtn: 'บันทึกข้อมูลเข้าระบบ',
+    photoAddLbl: 'ถ่ายรูปสินค้า', photoAddSub: 'กดเพื่อเปิดกล้อง', photoAddSubDesk: 'กดเพื่อเลือกรูปภาพ',
+    modalTitle: 'ไม่มีรูปถ่าย', modalBody: 'ต้องการบันทึกข้อมูลโดยไม่มีรูปหรือไม่?',
+    modalConfirm: 'บันทึกเลย', modalCancel: 'ยกเลิก',
+    toastOk: 'บันทึกสำเร็จ! ✨', toastNoIV: 'กรุณาใส่เลขต่อจาก IV690',
+    toastNoCarrier: 'กรุณาระบุชื่อขนส่ง', toastNoBox: 'กรุณาระบุขนาดกล่องให้ครบ',
+    navLabel: '📊 ขนส่งวันที่เลือก', dateBarLabel: 'เลือกวันที่ดูข้อมูล',
+    topbarTitle: 'บันทึกการแพ็กสินค้า', selectAllBtn: 'เลือกทั้งหมด',
+    searchBtnMob: 'ค้นหา', searchBtnDesk: 'ค้นหาสินค้า / ขนส่ง',
+    lookupTitle: 'ค้นหาตำแหน่งสินค้า & รหัสขนส่ง',
+    lookupTabProd: 'รหัสสินค้า / ตำแหน่ง', lookupTabCarr: 'รหัสขนส่ง',
+    lookupProdPlaceholder: 'พิมพ์รหัสสินค้า, ชื่อสินค้า หรือตำแหน่ง...',
+    lookupCarrPlaceholder: 'พิมพ์รหัสขนส่ง หรือชื่อขนส่ง...',
+    lookupLoading: 'กำลังโหลดข้อมูลจาก Google Sheet...',
+    lookupEmptyProd: 'ไม่พบสินค้าที่ตรงกับคำค้นหา',
+    lookupEmptyCarr: 'ไม่พบรหัสขนส่งที่ตรงกับคำค้นหา',
+    lookupHintProd: 'ข้อมูลจากแท็บ รหัสสินค้า',
+    lookupHintCarrAdmin: 'กดชื่อขนส่งเพื่อกรอกลงฟอร์ม',
+    lookupHintCarrGuest: 'ข้อมูลจากชีต ขนส่ง',
+    lookupAllItems: 'ทั้งหมด', lookupFound: 'พบ', lookupItemsUnit: 'รายการ',
+    lookupShowingFirst: 'แสดง 50 รายการแรก',
+    lookupRefreshed: 'อัปเดตข้อมูลล่าสุดแล้ว',
+    lookupSelectedCarrier: 'เลือกขนส่งแล้ว:',
+  },
+  my: {
+    appTitle: '📦 PACK STATION PRO', appSub: 'ကုန်ပစ္စည်း ထုတ်ပိုးမှတ်တမ်းစနစ်',
+    dashBtn: 'Dashboard', stockBtn: '🏭 စတော့ကြည့်ရန်', langBtn: '🇹🇭 ภาษาไทย',
+    summaryLabel: '📊 ပို့ဆောင်ရေးအလိုက် ယနေ့ပမာဏ', summaryHint: 'အသေးစိတ်ကြည့်ရန် နှိပ်ပါ',
+    secOrder: 'အော်ဒါ အချက်အလက်', secCarrier: 'ပို့ဆောင်ရေး အမည်',
+    secBox: 'သေတ္တာ အရွယ်အစား', secPhoto: 'ကုန်ပစ္စည်း ဓာတ်ပုံ',
+    custLabel: 'ပို့ဆောင်ရေး ကုဒ်', custPrefix: 'ပို့ဆောင်ရေး ကုဒ်',
+    ivLabel: 'IV690 ကိုးကားနံပါတ်', ivHint: '* IV690 နောက် ဂဏန်းများသာ ရိုက်ထည့်ပါ',
+    qtyLabel: 'အရေအတွက် (ခု)',
+    custHolder: 'ဥပမာ 00123 သို့ ABC001', carrierHolder: 'ပို့ဆောင်ရေး ရှာဖွေပါ...',
+    ivHolder: 'XXXX', customBoxHolder: 'အရွယ်အစားဖော်ပြပါ ဥပမာ 30×20×15 cm',
+    selectBox: 'အရွယ်အစား ရွေးပါ...',
+    addBox: '+ သေတ္တာ ထပ်ထည့်', saveBtn: 'စနစ်သို့ မှတ်တမ်းတင်မည်',
+    photoAddLbl: 'ကုန်ပစ္စည်း ဓာတ်ပုံ ရိုက်ပါ', photoAddSub: 'ကင်မရာ ဖွင့်ရန် နှိပ်ပါ',
+    photoAddSubDesk: 'ဓာတ်ပုံ ရွေးရန် နှိပ်ပါ',
+    modalTitle: 'ဓာတ်ပုံ မပါဝင်ပါ', modalBody: 'ဓာတ်ပုံမပါဘဲ မှတ်တမ်းတင်မည်လား?',
+    modalConfirm: 'မှတ်တမ်းတင်မည်', modalCancel: 'မလုပ်တော့ပါ',
+    toastOk: 'မှတ်တမ်းတင်ပြီးပါပြီ! ✨', toastNoIV: 'IV690 နောက် ဂဏန်းများ ထည့်ပါ',
+    toastNoCarrier: 'ပို့ဆောင်ရေး အမည် ထည့်ပါ', toastNoBox: 'သေတ္တာ အရွယ်အစား ဖြည့်ပါ',
+    navLabel: '📊 ရွေးချယ်သောနေ့ ပို့ဆောင်ရေး', dateBarLabel: 'ကြည့်ရှုရန် နေ့ ရွေးပါ',
+    topbarTitle: 'ကုန်ပစ္စည်း ထုတ်ပိုး မှတ်တမ်းတင်ခြင်း', selectAllBtn: 'အားလုံး ရွေးချယ်မည်',
+    searchBtnMob: 'ရှာဖွေရန်', searchBtnDesk: 'ကုန်ပစ္စည်း / ပို့ဆောင်ရေး ရှာရန်',
+    lookupTitle: 'ကုန်ပစ္စည်းနေရာနှင့် ပို့ဆောင်ရေး ရှာဖွေရန်',
+    lookupTabProd: 'ကုန်ပစ္စည်း ကုဒ် / နေရာ', lookupTabCarr: 'ပို့ဆောင်ရေး ကုဒ်',
+    lookupProdPlaceholder: 'ကုန်ပစ္စည်း ကုဒ်၊ အမည် သို့မဟုတ် နေရာ ရိုက်ထည့်ပါ...',
+    lookupCarrPlaceholder: 'ပို့ဆောင်ရေး ကုဒ် သို့မဟုတ် အမည် ရိုက်ထည့်ပါ...',
+    lookupLoading: 'Google Sheet မှ အချက်အလက် ဖတ်နေသည်...',
+    lookupEmptyProd: 'ရှာဖွေသော ကုန်ပစ္စည်း မတွေ့ပါ',
+    lookupEmptyCarr: 'ရှာဖွေသော ပို့ဆောင်ရေး ကုဒ် မတွေ့ပါ',
+    lookupHintProd: 'ကုန်ပစ္စည်း ကုဒ် စာရင်းမှ အချက်အလက်',
+    lookupHintCarrAdmin: 'ဖောင်တွင် ဖြည့်ရန် ပို့ဆောင်ရေးကို နှိပ်ပါ',
+    lookupHintCarrGuest: 'ပို့ဆောင်ရေး စာရင်းမှ အချက်အလက်',
+    lookupAllItems: 'စုစုပေါင်း', lookupFound: 'တွေ့ရှိ', lookupItemsUnit: 'ခု',
+    lookupShowingFirst: 'ပထမ 50 ခု ပြသထားသည်',
+    lookupRefreshed: 'နောက်ဆုံးအချက်အလက် အပ်ဒိတ်လုပ်ပြီးပါပြီ',
+    lookupSelectedCarrier: 'ပို့ဆောင်ရေး ရွေးပြီးပါပြီ:',
+  }
+};
+
+let currentLang = 'th';
+
+function toggleLang() {
+  currentLang = currentLang === 'th' ? 'my' : 'th';
+  applyLang();
+}
+
+function applyLang() {
+  const L = LANG[currentLang];
+  document.body.classList.toggle('lang-my', currentLang === 'my');
+  document.querySelectorAll('#langBtnMob,#langBtnDesk').forEach(b => {
+    if (!b) return;
+    if (b.id === 'langBtnMob') {
+      const flag = document.getElementById('langFlagMob');
+      if (flag) flag.className = currentLang === 'th' ? 'fi fi-mm' : 'fi fi-th';
+    } else {
+      b.textContent = L.langBtn;
+    }
+  });
+  document.querySelectorAll('.mob-title').forEach(el => el.textContent = L.appTitle);
+  document.querySelectorAll('.mob-subtitle').forEach(el => el.textContent = L.appSub);
+  document.querySelectorAll('.desk-logo-name').forEach(el => el.textContent = L.appTitle);
+  document.querySelectorAll('.desk-logo-sub').forEach(el => el.textContent = L.appSub);
+  document.querySelectorAll('.mob-dash-pill').forEach(el => el.innerHTML = `<i class="fa-solid fa-chart-line"></i> ${L.dashBtn}`);
+  const rBtn = document.getElementById('mobReportBtn');
+  if (rBtn) rBtn.innerHTML = `<i class="fa-solid fa-file-chart-column"></i> Report`;
+  document.querySelectorAll('.desk-sidebar-dash-btn').forEach(el => el.innerHTML = `<i class="fa-solid fa-chart-line"></i> ${L.dashBtn}`);
+  document.querySelectorAll('.stock-btn').forEach(el => el.innerHTML = `<i class="fa-solid fa-warehouse"></i> ${L.stockBtn}`);
+  document.querySelectorAll('.mob-summary-label').forEach(el =>
+    el.innerHTML = `${L.summaryLabel} <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-muted);font-size:.68rem;">&nbsp;(${L.summaryHint})</span>`);
+  const secMap = { 'fa-hashtag': L.secOrder, 'fa-truck': L.secCarrier, 'fa-box': L.secBox, 'fa-camera': L.secPhoto };
+  document.querySelectorAll('.section-title').forEach(el => {
+    const icon = el.querySelector('.icon-wrap i');
+    if (!icon) return;
+    const key = Object.keys(secMap).find(k => icon.classList.contains(k));
+    if (!key) return;
+    const kids = [...el.childNodes].filter(n => n.nodeType !== 3);
+    el.textContent = secMap[key];
+    kids.forEach(n => el.insertBefore(n, el.firstChild));
+  });
+  document.querySelectorAll('.field-label').forEach(el => {
+    const t = el.textContent.trim();
+    if (/รหัสขนส่ง|ပို့ဆောင်ရေး ကုဒ်/.test(t)) el.textContent = L.custLabel;
+    else if (/IV690.*อ้าง|IV690.*ကိုး/.test(t)) el.textContent = L.ivLabel;
+    else if (/จำนวนชิ้น|အရေအတွက်/.test(t)) el.textContent = L.qtyLabel;
+  });
+  document.querySelectorAll('.customer-prefix').forEach(el => el.innerHTML = `<i class="fa-solid fa-user"></i>&nbsp;${L.custPrefix}`);
+  document.querySelectorAll('[id$="-customerCode"]').forEach(el => el.placeholder = L.custHolder);
+  document.querySelectorAll('[id$="-shippingCode"]').forEach(el => el.placeholder = L.carrierHolder);
+  document.querySelectorAll('[id$="-ivDigits"]').forEach(el => el.placeholder = L.ivHolder);
+  document.querySelectorAll('.iv-hint').forEach(el => el.textContent = L.ivHint);
+  document.querySelectorAll('.box-custom-input').forEach(el => el.placeholder = L.customBoxHolder);
+  document.querySelectorAll('.box-code').forEach(sel => { if (sel.options[0]) sel.options[0].text = L.selectBox; });
+  document.querySelectorAll('.add-box-btn').forEach(el => el.innerHTML = L.addBox);
+  document.querySelectorAll('#mob-btnSubmit,#desk-btnSubmit').forEach(el => {
+    if (!el) return;
+    el.innerHTML = `<i class="fa-solid fa-floppy-disk" style="margin-right:8px"></i>${L.saveBtn}`;
+  });
+  ['mob', 'desk'].forEach(m => {
+    const lbl = document.querySelector(`#${m}-photo-input`)?.closest('.section-card')?.querySelector('.cam-lbl');
+    const hint = document.getElementById(`${m}-photo-hint`);
+    if (lbl) lbl.textContent = L.photoAddLbl;
+    if (hint && !photos.length) hint.textContent = m === 'desk' ? L.photoAddSubDesk : L.photoAddSub;
+  });
+  const mTitle = document.querySelector('#confirmModal .modal-title');
+  const mBody = document.querySelector('#confirmModal .modal-body');
+  const mConf = document.querySelector('#confirmModal .modal-confirm');
+  const mCanc = document.querySelector('#confirmModal .modal-cancel');
+  if (mTitle) mTitle.textContent = L.modalTitle;
+  if (mBody) mBody.textContent = L.modalBody;
+  if (mConf) mConf.textContent = L.modalConfirm;
+  if (mCanc) mCanc.textContent = L.modalCancel;
+  const tbTitle = document.querySelector('.desk-topbar-title');
+  if (tbTitle) tbTitle.innerHTML = `<div class="live-dot"></div>${L.topbarTitle}`;
+  document.querySelectorAll('.desk-nav-title').forEach(el => el.textContent = L.navLabel);
+  document.querySelectorAll('.desk-date-bar-label').forEach(el =>
+    el.innerHTML = `<i class="fa-solid fa-calendar-days"></i> ${L.dateBarLabel}`);
+  applyLookupLang();
+}
+
+window.handleSubmit = function (mode) {
+  activeMode = mode;
+  const iv = getIV();
+  const carrier = document.getElementById(mode + '-shippingCode').value.trim();
+  const L = LANG[currentLang];
+  if (iv === 'IV690' || iv.length <= 5) return showToast(L.toastNoIV, 'error', 2500);
+  if (!carrier) return showToast(L.toastNoCarrier, 'error', 2500);
+  let boxErr = false;
+  document.querySelectorAll(`#${mode}-box-container .box-row`).forEach(row => {
+    const code = row.querySelector('.box-code').value;
+    if (!code) { boxErr = true; return; }
+    if (code === 'อื่นๆ (ระบุเอง)' && !row.querySelector('.box-custom-input').value.trim()) boxErr = true;
+  });
+  if (boxErr) return showToast(L.toastNoBox, 'error', 2500);
+  if (photos.length === 0) showModal(); else proceedSave();
+};
+
+/* ── Plate Photo ── */
+function shootPlate() {
+  document.getElementById('plateCamera').click();
+}
+
+function handlePlatePhoto(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const isDesktop = window.innerWidth >= 768;
+  const dateStr = isDesktop ? getSidebarDateStr() : getMobDateStr();
+  const datePart = dateStr.replace(/\//g, '-');
+  const carrierClean = detailCarrier.replace(/[^ก-๙a-zA-Z0-9]/g, '_');
+  const filename = `${carrierClean}_${datePart}.jpg`;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const maxW = 1600;
+      const ratio = Math.min(1, maxW / img.width);
+      canvas.width = Math.round(img.width * ratio);
+      canvas.height = Math.round(img.height * ratio);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(blob => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        showPlateInPopup(URL.createObjectURL(blob), dateStr);
+        showToast('📸 กำลังอัปโหลดรูปทะเบียน...', 'success', 2000);
+        const reader2 = new FileReader();
+        reader2.onload = ev => {
+          const base64Data = ev.target.result.split(',')[1];
+          google.script.run
+            .withSuccessHandler(res => {
+              if (res && res.url) {
+                showPlateInPopup(res.url, dateStr);
+                showToast(`📸 บันทึก "${filename}" สำเร็จ ✅`, 'success', 2500);
+              } else {
+                showToast('⚠️ บันทึกลงเครื่องแล้ว แต่อัปโหลด Drive ไม่สำเร็จ', 'error', 3000);
+              }
+            })
+            .withFailureHandler(() => {
+              showToast('⚠️ บันทึกลงเครื่องแล้ว แต่อัปโหลด Drive ไม่สำเร็จ', 'error', 3000);
+            })
+            .savePlateImage({ carrierName: detailCarrier, dateStr, base64Data, mimeType: 'image/jpeg' });
+        };
+        reader2.readAsDataURL(blob);
+      }, 'image/jpeg', 0.88);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+  event.target.value = '';
+}
+
+function showPlateInPopup(imgUrl, dateStr) {
+  let plateSection = document.getElementById('plateSectionWrap');
+  if (!plateSection) {
+    plateSection = document.createElement('div');
+    plateSection.id = 'plateSectionWrap';
+    plateSection.style.cssText = 'padding:10px 0 4px;border-bottom:1px solid var(--border);margin-bottom:4px;';
+    const body = document.getElementById('detailBody');
+    if (body) body.insertBefore(plateSection, body.firstChild);
+  }
+  const carrierClean = detailCarrier.replace(/[^ก-๙a-zA-Z0-9]/g, '_');
+  const isDesktop = window.innerWidth >= 768;
+  const ds = isDesktop ? getSidebarDateStr() : getMobDateStr();
+  plateSection.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+      <span style="font-size:.72rem;font-weight:800;color:var(--text-sub);display:flex;align-items:center;gap:5px;">
+        <i class="fa-solid fa-car" style="color:var(--blue)"></i> รูปทะเบียนรถ · ${dateStr}
+      </span>
+      <button id="dlPlateBtn" onclick="downloadPlate()"
+        style="display:inline-flex;align-items:center;gap:5px;background:var(--blue-bg);border:1.5px solid rgba(37,99,235,.25);border-radius:8px;padding:4px 10px;font-size:.7rem;font-weight:700;color:var(--blue);cursor:pointer;font-family:var(--font);">
+        <i class="fa-solid fa-download"></i> ดาวน์โหลด
+      </button>
+    </div>
+    <div onclick="openPlateFullscreen('${imgUrl}')"
+  style="border-radius:12px;overflow:hidden;border:1px solid var(--red);box-shadow:0 2px 8px rgba(230,57,70,.12);cursor:zoom-in;max-width:320px;margin:0 auto;">
+  <img id="plateImg" src="${imgUrl}"
+    style="width:100%;height:220px;object-fit:cover;display:block;"
+    onerror="this.parentElement.parentElement.style.display='none'">
+</div>
+    </div>`;
+}
+
+function downloadPlate() {
+  const img = document.getElementById('plateImg');
+  if (!img || !img.src) return;
+  const carrierClean = detailCarrier.replace(/[^ก-๙a-zA-Z0-9]/g, '_');
+  const isDesktop = window.innerWidth >= 768;
+  const ds = isDesktop ? getSidebarDateStr() : getMobDateStr();
+  const filename = `${carrierClean}_${ds.replace(/\//g, '-')}.jpg`;
+  const btn = document.getElementById('dlPlateBtn');
+  if (btn) { btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังโหลด...'; btn.disabled = true; }
+  const image = new Image();
+  image.crossOrigin = 'anonymous';
+  image.onload = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    canvas.getContext('2d').drawImage(image, 0, 0);
+    canvas.toBlob(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      if (btn) { btn.innerHTML = '<i class="fa-solid fa-download"></i> ดาวน์โหลด'; btn.disabled = false; }
+      showToast(`📥 บันทึก "${filename}" แล้ว`, 'success', 2000);
+    }, 'image/jpeg', 0.92);
+  };
+  image.onerror = () => {
+    window.open(img.src, '_blank');
+    if (btn) { btn.innerHTML = '<i class="fa-solid fa-download"></i> ดาวน์โหลด'; btn.disabled = false; }
+  };
+  image.src = img.src + (img.src.includes('?') ? '&' : '?') + 't=' + Date.now();
+}
+
+function openPlateFullscreen(imgUrl) {
+  const ov = document.createElement('div');
+  ov.id = 'plateLightbox';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:999999;display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out;animation:fadeUp .2s ease;';
+  ov.onclick = () => ov.remove();
+  ov.innerHTML = `
+    <div onclick="event.stopPropagation()" style="position:relative;max-width:100%;max-height:100%;">
+      <img src="${imgUrl}"
+        style="max-width:min(900px,90vw);max-height:88vh;border-radius:12px;object-fit:contain;display:block;box-shadow:0 8px 40px rgba(0,0,0,.5);">
+      <button onclick="document.getElementById('plateLightbox').remove()"
+        style="position:absolute;top:-14px;right:-14px;width:36px;height:36px;border-radius:50%;background:#fff;border:none;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.3);color:#1a1a2e;">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>`;
+  document.body.appendChild(ov);
+}
+
+
+/* ── PIN Guard ── */
+const ADMIN_PINS = ['1234', '5678'];
+const PIN_KEY = 'psp_admin_ok';
+let _pinBuffer = '';
+let _isAdmin = false;
+
+function initPinGuard() {
+  if (localStorage.getItem(PIN_KEY) === 'yes') {
+    _isAdmin = true;
+    return;
+  }
+  document.getElementById('pinGuard').style.display = 'flex';
+  applyGuestMode();
+}
+
+function pinPress(n) {
+  if (_pinBuffer.length >= 4) return;
+  _pinBuffer += n;
+  updatePinDots();
+  if (_pinBuffer.length === 4) setTimeout(checkPin, 120);
+}
+
+function pinClear() {
+  _pinBuffer = _pinBuffer.slice(0, -1);
+  updatePinDots();
+}
+
+function pinSkip() {
+  document.getElementById('pinGuard').style.display = 'none';
+  _isAdmin = false;
+  applyGuestMode();
+}
+
+function updatePinDots() {
+  for (let i = 0; i < 4; i++) {
+    const dot = document.getElementById('pd' + i);
+    if (i < _pinBuffer.length) { dot.style.background = '#1a1a2e'; dot.style.borderColor = '#1a1a2e'; }
+    else { dot.style.background = '#f5f6f8'; dot.style.borderColor = '#e2e6ea'; }
+  }
+}
+
+function checkPin() {
+  if (ADMIN_PINS.includes(_pinBuffer)) {
+    localStorage.setItem(PIN_KEY, 'yes');
+    _isAdmin = true;
+    document.getElementById('pinGuard').style.display = 'none';
+    document.getElementById('pinErr').textContent = '';
+    removeGuestMode();
+  } else {
+    document.getElementById('pinErr').textContent = '❌ PIN ไม่ถูกต้อง ลองใหม่อีกครั้ง';
+    document.getElementById('pinDots').style.animation = 'none';
+    setTimeout(() => { document.getElementById('pinDots').style.animation = ''; }, 100);
+    _pinBuffer = '';
+    updatePinDots();
+  }
+}
+
+function adminLogout() {
+  localStorage.removeItem(PIN_KEY);
+  _isAdmin = false;
+  _pinBuffer = '';
+  updatePinDots();
+  document.getElementById('pinErr').textContent = '';
+  document.getElementById('pinGuard').style.display = 'flex';
+  applyGuestMode();
+}
+
+function applyGuestMode() {
+  document.querySelectorAll('.mob-dash-pill, .desk-sidebar-dash-btn, .stock-btn').forEach(el => { el.style.display = 'none'; });
+  const lockIds = ['mob-customerCode', 'mob-ivDigits', 'mob-ivQtyInput', 'mob-shippingCode',
+    'desk-customerCode', 'desk-ivDigits', 'desk-ivQtyInput', 'desk-shippingCode', 'mob-btnSubmit', 'desk-btnSubmit'];
+  lockIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.disabled = true; el.style.opacity = '.4'; el.style.pointerEvents = 'none'; }
+  });
+  document.querySelectorAll('.add-box-btn, .photo-add-btn').forEach(el => { el.style.display = 'none'; });
+  const spb = document.getElementById('shootPlateBtn');
+  if (spb) spb.style.display = 'none';
+  document.querySelectorAll('.box-code, .box-count, .box-custom-input').forEach(el => {
+    el.disabled = true; el.style.opacity = '.4'; el.style.pointerEvents = 'none';
+  });
+  document.querySelectorAll('.remove-btn').forEach(el => { el.style.display = 'none'; });
+}
+
+function removeGuestMode() {
+  document.querySelectorAll('.mob-dash-pill, .desk-sidebar-dash-btn, .stock-btn').forEach(el => { el.style.display = ''; });
+  const lockIds = ['mob-customerCode', 'mob-ivDigits', 'mob-ivQtyInput', 'mob-shippingCode',
+    'desk-customerCode', 'desk-ivDigits', 'desk-ivQtyInput', 'desk-shippingCode', 'mob-btnSubmit', 'desk-btnSubmit'];
+  lockIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.disabled = false; el.style.opacity = ''; el.style.pointerEvents = ''; }
+  });
+  document.querySelectorAll('.add-box-btn, .photo-add-btn').forEach(el => { el.style.display = ''; });
+  const spb = document.getElementById('shootPlateBtn');
+  if (spb) spb.style.display = 'flex';
+  document.querySelectorAll('.box-code, .box-count, .box-custom-input').forEach(el => {
+    el.disabled = false; el.style.opacity = ''; el.style.pointerEvents = '';
+  });
+  document.querySelectorAll('.remove-btn').forEach(el => { el.style.display = ''; });
+}
+
+/* ── Product Location & Carrier Code Lookup Modal ── */
+let _productCatalog = null;
+let _productLoading = false;
+let _lookupTab = 'product';
+let _lookupDebounce = null;
+
+function _escHtml(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function applyLookupLang() {
+  const L = LANG[currentLang];
+  const mobLbl = document.getElementById('mobSearchLbl');
+  const deskLbl = document.getElementById('deskSearchLbl');
+  const titleEl = document.getElementById('lookupModalTitle');
+  const tabProd = document.getElementById('lookupTabProdLbl');
+  const tabCarr = document.getElementById('lookupTabCarrLbl');
+  const inp = document.getElementById('lookupSearchInput');
+  if (mobLbl) mobLbl.textContent = L.searchBtnMob;
+  if (deskLbl) deskLbl.textContent = L.searchBtnDesk;
+  if (titleEl) titleEl.textContent = L.lookupTitle;
+  if (tabProd) tabProd.textContent = L.lookupTabProd;
+  if (tabCarr) tabCarr.textContent = L.lookupTabCarr;
+  if (inp) inp.placeholder = _lookupTab === 'product' ? L.lookupProdPlaceholder : L.lookupCarrPlaceholder;
+  const ov = document.getElementById('lookupModalOv');
+  if (ov && ov.classList.contains('show')) renderLookupResults();
+}
+
+function openLookupModal(tab) {
+  const ov = document.getElementById('lookupModalOv');
+  if (!ov) return;
+  ov.classList.add('show');
+  applyLookupLang();
+  switchLookupTab(tab || _lookupTab || 'product');
+  setTimeout(() => {
+    const inp = document.getElementById('lookupSearchInput');
+    if (inp) inp.focus();
+  }, 120);
+}
+
+function closeLookupModal() {
+  const ov = document.getElementById('lookupModalOv');
+  if (ov) ov.classList.remove('show');
+}
+
+function switchLookupTab(tab) {
+  _lookupTab = tab === 'carrier' ? 'carrier' : 'product';
+  const btnP = document.getElementById('lookupTabProduct');
+  const btnC = document.getElementById('lookupTabCarrier');
+  if (btnP) btnP.classList.toggle('active', _lookupTab === 'product');
+  if (btnC) btnC.classList.toggle('active', _lookupTab === 'carrier');
+
+  const L = LANG[currentLang];
+  const inp = document.getElementById('lookupSearchInput');
+  if (inp) {
+    inp.placeholder = _lookupTab === 'product' ? L.lookupProdPlaceholder : L.lookupCarrPlaceholder;
+    inp.focus();
+  }
+
+  if (_lookupTab === 'product' && !_productCatalog && !_productLoading) {
+    loadProductCatalog(false);
+    return;
+  }
+  if (_lookupTab === 'carrier' && Object.keys(custCarrierMap).length === 0) {
+    loadCustCarrierMap();
+  }
+  renderLookupResults();
+}
+
+function loadProductCatalog(isManualRefresh) {
+  _productLoading = true;
+  const L = LANG[currentLang];
+  const body = document.getElementById('lookupModalBody');
+  const refIcon = document.querySelector('#lookupRefreshBtn i');
+  if (refIcon) refIcon.classList.add('fa-spin');
+  if (body && _lookupTab === 'product') {
+    body.innerHTML = `<div class="lookup-empty-state"><span class="le-ico"><i class="fa-solid fa-spinner fa-spin" style="color:var(--red)"></i></span><div>${_escHtml(L.lookupLoading)}</div></div>`;
+  }
+  google.script.run
+    .withSuccessHandler(res => {
+      _productLoading = false;
+      _productCatalog = res || { headers: [], rows: [] };
+      if (refIcon) refIcon.classList.remove('fa-spin');
+      if (isManualRefresh) showToast(L.lookupRefreshed, 'success', 1600);
+      renderLookupResults();
+    })
+    .withFailureHandler(err => {
+      _productLoading = false;
+      _productCatalog = { headers: [], rows: [], error: err ? err.message : 'Error' };
+      if (refIcon) refIcon.classList.remove('fa-spin');
+      renderLookupResults();
+    })
+    .getProductCatalog();
+}
+
+function refreshLookupData() {
+  const L = LANG[currentLang];
+  const refIcon = document.querySelector('#lookupRefreshBtn i');
+  if (refIcon) refIcon.classList.add('fa-spin');
+  google.script.run
+    .withSuccessHandler(map => {
+      custCarrierMap = map || {};
+      if (_lookupTab === 'carrier') {
+        if (refIcon) refIcon.classList.remove('fa-spin');
+        showToast(L.lookupRefreshed, 'success', 1600);
+        renderLookupResults();
+      }
+    })
+    .getCustomerCarrierMap();
+  loadProductCatalog(_lookupTab === 'product');
+}
+
+function onLookupSearchInput() {
+  const inp = document.getElementById('lookupSearchInput');
+  const clr = document.getElementById('lookupClearBtn');
+  if (clr) clr.classList.toggle('show', Boolean(inp && inp.value.length > 0));
+  if (_lookupDebounce) clearTimeout(_lookupDebounce);
+  _lookupDebounce = setTimeout(renderLookupResults, 90);
+}
+
+function clearLookupSearch() {
+  const inp = document.getElementById('lookupSearchInput');
+  const clr = document.getElementById('lookupClearBtn');
+  if (inp) { inp.value = ''; inp.focus(); }
+  if (clr) clr.classList.remove('show');
+  renderLookupResults();
+}
+
+function renderLookupResults() {
+  const L = LANG[currentLang];
+  const body = document.getElementById('lookupModalBody');
+  const metaCount = document.getElementById('lookupMetaCount');
+  const metaHint = document.getElementById('lookupMetaHint');
+  const qRaw = (document.getElementById('lookupSearchInput')?.value || '').trim();
+  const terms = qRaw.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!body) return;
+
+  if (_lookupTab === 'product') {
+    if (metaHint) metaHint.textContent = L.lookupHintProd;
+    if (_productLoading) {
+      if (metaCount) metaCount.textContent = L.lookupLoading;
+      body.innerHTML = `<div class="lookup-empty-state"><span class="le-ico"><i class="fa-solid fa-spinner fa-spin" style="color:var(--red)"></i></span><div>${_escHtml(L.lookupLoading)}</div></div>`;
+      return;
+    }
+    if (!_productCatalog) {
+      loadProductCatalog(false);
+      return;
+    }
+    if (_productCatalog.error) {
+      if (metaCount) metaCount.textContent = '⚠️';
+      body.innerHTML = `<div class="lookup-empty-state"><span class="le-ico">⚠️</span><div>${_escHtml(_productCatalog.error)}</div></div>`;
+      return;
+    }
+
+    const headers = _productCatalog.headers || [];
+    const rows = _productCatalog.rows || [];
+    const locRegex = /คลัง|ตำแหน่ง|โซน|ชั้น|วาง|warehouse|location|zone|rack|bin|shelf|bay|slot/i;
+
+    let matched = rows;
+    if (terms.length > 0) {
+      matched = rows.filter(row => {
+        const joined = row.join(' ').toLowerCase();
+        return terms.every(t => joined.includes(t));
+      });
+      const qLower = qRaw.toLowerCase();
+      matched.sort((a, b) => {
+        const aCode = (a[0] || '').toLowerCase();
+        const bCode = (b[0] || '').toLowerCase();
+        const aScore = aCode === qLower ? 0 : aCode.startsWith(qLower) ? 1 : 2;
+        const bScore = bCode === qLower ? 0 : bCode.startsWith(qLower) ? 1 : 2;
+        return aScore - bScore;
+      });
+    }
+
+    const MAX_SHOW = 50;
+    if (metaCount) {
+      if (terms.length === 0) {
+        metaCount.textContent = `${L.lookupAllItems} ${rows.length.toLocaleString()} ${L.lookupItemsUnit}` + (rows.length > MAX_SHOW ? ` · ${L.lookupShowingFirst}` : '');
+      } else {
+        metaCount.textContent = `${L.lookupFound} ${matched.length.toLocaleString()} ${L.lookupItemsUnit}` + (matched.length > MAX_SHOW ? ` · ${L.lookupShowingFirst}` : '');
+      }
+    }
+
+    if (matched.length === 0) {
+      body.innerHTML = `<div class="lookup-empty-state"><span class="le-ico">📭</span><div>${_escHtml(L.lookupEmptyProd)}</div></div>`;
+      return;
+    }
+
+    const slice = matched.slice(0, MAX_SHOW);
+    let html = '';
+    slice.forEach(row => {
+      const code = row[0] || '—';
+      const name = row[1] || '';
+
+      // ตรวจหาคอลัมน์ตำแหน่งวางสินค้า เพื่อไฮไลต์ให้เด่นชัด
+      let locHtml = '';
+      const locIndices = new Set();
+      for (let i = 2; i < headers.length; i++) {
+        const val = (row[i] || '').trim();
+        if (val && val !== '-' && locRegex.test(headers[i])) {
+          locIndices.add(i);
+          locHtml += `<div class="prod-loc-banner"><i class="fa-solid fa-location-dot"></i><span>${_escHtml(headers[i])}: ${_escHtml(val)}</span></div>`;
+        }
+      }
+
+      // แสดงข้อมูลคอลัมน์อื่นๆ ทั้งหมดที่มีค่าอยู่ใน Sheet
+      let kvHtml = '';
+      for (let i = 2; i < headers.length; i++) {
+        if (locIndices.has(i)) continue;
+        const val = (row[i] || '').trim();
+        if (!val || val === '-') continue;
+        const isLong = val.length > 28;
+        kvHtml += `<div class="prod-kv${isLong ? ' full-span' : ''}"><span class="prod-k">${_escHtml(headers[i])}:</span><span class="prod-v">${_escHtml(val)}</span></div>`;
+      }
+
+      html += `
+        <div class="prod-card">
+          <div class="prod-card-top">
+            <span class="prod-code-badge">${_escHtml(code)}</span>
+            <div class="prod-name">${_escHtml(name)}</div>
+          </div>
+          ${locHtml}
+          ${kvHtml ? `<div class="prod-details-grid">${kvHtml}</div>` : ''}
+        </div>`;
+    });
+    body.innerHTML = html;
+  } else {
+    // ── Carrier / Customer Code Search Tab ──
+    if (metaHint) metaHint.textContent = _isAdmin ? L.lookupHintCarrAdmin : L.lookupHintCarrGuest;
+    const entries = Object.entries(custCarrierMap || {});
+    let matched = entries;
+    if (terms.length > 0) {
+      matched = entries.filter(([code, carriers]) => {
+        const joined = (code + ' ' + carriers.join(' ')).toLowerCase();
+        return terms.every(t => joined.includes(t));
+      });
+      const qLower = qRaw.toLowerCase();
+      matched.sort((a, b) => {
+        const aCode = a[0].toLowerCase();
+        const bCode = b[0].toLowerCase();
+        const aScore = aCode === qLower ? 0 : aCode.startsWith(qLower) ? 1 : 2;
+        const bScore = bCode === qLower ? 0 : bCode.startsWith(qLower) ? 1 : 2;
+        return aScore !== bScore ? aScore - bScore : a[0].localeCompare(b[0]);
+      });
+    } else {
+      matched = [...entries].sort((a, b) => a[0].localeCompare(b[0]));
+    }
+
+    const MAX_SHOW = 50;
+    if (metaCount) {
+      if (terms.length === 0) {
+        metaCount.textContent = `${L.lookupAllItems} ${entries.length.toLocaleString()} ${L.lookupItemsUnit}` + (entries.length > MAX_SHOW ? ` · ${L.lookupShowingFirst}` : '');
+      } else {
+        metaCount.textContent = `${L.lookupFound} ${matched.length.toLocaleString()} ${L.lookupItemsUnit}` + (matched.length > MAX_SHOW ? ` · ${L.lookupShowingFirst}` : '');
+      }
+    }
+
+    if (matched.length === 0) {
+      body.innerHTML = `<div class="lookup-empty-state"><span class="le-ico">🚚</span><div>${_escHtml(L.lookupEmptyCarr)}</div></div>`;
+      return;
+    }
+
+    const slice = matched.slice(0, MAX_SHOW);
+    let html = '';
+    slice.forEach(([code, carriers]) => {
+      const safeCodeJs = code.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const pills = carriers.map(c => {
+        const safeCJs = c.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        return `<button type="button" class="carrier-pick-pill" onclick="selectCarrierFromLookup('${safeCodeJs}','${safeCJs}')"><i class="fa-solid fa-truck" style="font-size:.7rem;"></i> ${_escHtml(c)}</button>`;
+      }).join('');
+      html += `
+        <div class="carrier-card-res">
+          <div class="carrier-card-code"><i class="fa-solid fa-hashtag" style="font-size:.78rem;"></i> ${_escHtml(code)}</div>
+          <div class="carrier-pill-list">${pills}</div>
+        </div>`;
+    });
+    body.innerHTML = html;
+  }
+}
+
+function selectCarrierFromLookup(custCode, carrier) {
+  const L = LANG[currentLang];
+  if (!_isAdmin) {
+    showToast(`${custCode} · ${carrier}`, 'success', 2000);
+    return;
+  }
+  const mode = window.innerWidth >= 768 ? 'desk' : 'mob';
+  activeMode = mode;
+  pickCarrier(mode, custCode, carrier);
+  closeLookupModal();
+  showToast(`${L.lookupSelectedCarrier} ${custCode} (${carrier})`, 'success', 1800);
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    const ov = document.getElementById('lookupModalOv');
+    if (ov && ov.classList.contains('show')) closeLookupModal();
+  }
+});
+
+  </script>
+</body>
+
+</html>

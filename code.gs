@@ -1,0 +1,1699 @@
+// ============================================================
+// PACK STATION PRO — Code.gs
+// ============================================================
+// 📌 แผนที่ชีตและคอลัมน์ทั้งหมดในระบบ
+//
+// ┌─────────────┬──────────────────────────────────────────┐
+// │ ชีต         │ คอลัมน์                                  │
+// ├─────────────┼──────────────────────────────────────────┤
+// │ Database    │ A=รหัสขนส่ง B=วันที่ C=เลขIV            │
+// │             │ D=จำนวนชิ้น E=จำนวนกล่อง F=ชื่อขนส่ง   │
+// │             │ G=รหัสกล่อง H=สถานะ I=รูปทะเบียน(URL)  │
+// ├─────────────┼──────────────────────────────────────────┤
+// │ ขนส่ง       │ A=รหัสขนส่ง B=ชื่อขนส่ง                 │
+// ├─────────────┼──────────────────────────────────────────┤
+// │ StockItems  │ A=ชื่อกล่อง B=คำอธิบาย C=เกณฑ์เขียว    │
+// │             │ D=เกณฑ์เหลือง E=หน่วย F=URL รูปภาพ      │
+// ├─────────────┼──────────────────────────────────────────┤
+// │ Stock       │ A=วันที่ B=ชื่อกล่อง C=นับจริง          │
+// │             │ D=รับ/จ่าย E=คงเหลือ                    │
+// ├─────────────┼──────────────────────────────────────────┤
+// │ StockLog    │ A=วันที่ B=ชื่อกล่อง C=นับจริง          │
+// │             │ D=รับ/จ่าย E=คงเหลือ                    │
+// └─────────────┴──────────────────────────────────────────┘
+//
+// ⚠️ วิธีเพิ่ม/ย้ายคอลัมน์ — ต้องแก้ทุกจุดที่มีป้ายกำกับ:
+//   [COL-DB]       = ใช้ index ของชีต Database
+//   [COL-CARRIER]  = ใช้ index ของชีต ขนส่ง
+//   [COL-SKITEM]   = ใช้ index ของชีต StockItems
+//   [COL-STOCK]    = ใช้ index ของชีต Stock / StockLog
+//   [RANGE-DB]     = getRange ที่กำหนดจำนวนคอลัมน์ของ Database
+//   [RANGE-SKITEM] = getRange ที่กำหนดจำนวนคอลัมน์ของ StockItems
+//   [RANGE-STOCK]  = getRange ที่กำหนดจำนวนคอลัมน์ของ Stock/StockLog
+// ============================================================
+
+
+// ── Spreadsheet IDs ──────────────────────────────────────────
+// เพิ่มลิ้งของปีใหม่ตรงนี้!
+const REPORT_SHEET_IDS = {
+  '2569': '12g0C5ybF5q1xAPhyvh_MrFp1qn-XeVa75ER3l77E2eM',
+};
+
+// ชื่อ tab แต่ละเดือน (เหมือนกันทุกปี)
+const MONTH_TABS = [
+  'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน',
+  'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม',
+  'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+];
+
+// ── RCOL: index คอลัมน์ในชีต Report (ชีตรายงานยอดขาย) ────────
+// ⚠️ [COL-REPORT] ถ้าเพิ่ม/เลื่อนคอลัมน์ในชีต Report → แก้ตรงนี้จุดเดียว
+//    แล้วทุก function ที่ใช้ RCOL จะอัปเดตอัตโนมัติ
+const RCOL = {
+  customerCode: 0,  // Col A — รหัสขนส่ง
+  carrier: 1,  // Col B — ชื่อขนส่ง
+  iv: 2,  // Col C — เลขที่เอกสาร (IV)
+  staff: 3,  // Col D — พนักงานขาย
+  custName: 4,  // Col E — ลูกค้า
+  date: 5,  // Col F — วันที่
+  productCode: 6,  // Col G — รหัสสินค้า
+  productName: 7,  // Col H — ชื่อสินค้า
+  qty: 8,  // Col I — จำนวน
+  unit: 9,  // Col J — หน่วย
+  price: 10, // Col K — ราคา/หน่วย
+  total: 11, // Col L — จำนวนเงิน
+  boxes: 12, // Col M — จำนวนกล่อง
+  province: 14, // Col O — จังหวัด (ข้าม Col N)
+};
+
+
+// ============================================================
+// doGet / URL Helpers
+// ============================================================
+function doGet(e) {
+  const page = (e && e.parameter && e.parameter.page) ? e.parameter.page : 'index';
+
+  if (page === 'dashboard') {
+    return HtmlService.createTemplateFromFile('Dashboard').evaluate()
+      .setTitle('Dashboard · Pack Station Pro')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  }
+
+  if (page === 'stockreport') {
+    return HtmlService.createTemplateFromFile('StockReport').evaluate()
+      .setTitle('Stock Report · Pack Station Pro')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  }
+
+  if (page === 'stock') {
+    const boxParam = (e && e.parameter && e.parameter.box) ? e.parameter.box : '';
+    return HtmlService.createTemplateFromFile('Stock').evaluate()
+      .setTitle('Stock Manager · Pack Station Pro')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+      .append(`<script>window._targetBox = ${JSON.stringify(boxParam)};<\/script>`);
+  }
+
+  return HtmlService.createTemplateFromFile('Index').evaluate()
+    .setTitle('Pack Station Pro')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+function include(filename) {
+  return HtmlService.createHtmlOutputFromFile(filename).getContent();
+}
+
+function getDashboardUrl() {
+  return ScriptApp.getService().getUrl() + '?page=dashboard';
+}
+
+function getScriptUrl() {
+  return ScriptApp.getService().getUrl();
+}
+
+function getStockUrl() {
+  return ScriptApp.getService().getUrl() + '?page=stock';
+}
+
+function getStockReportUrl() {
+  return ScriptApp.getService().getUrl() + '?page=stockreport';
+}
+
+
+// ============================================================
+// getThaiGeoJson — ดึง GeoJSON แผนที่ไทย (ไม่มีการอ่าน/เขียน Sheet)
+// ============================================================
+function getThaiGeoJson() {
+  const cache = CacheService.getScriptCache();
+  const KEY1 = 'thai_geo_p1';
+  const KEY2 = 'thai_geo_p2';
+  const KEY3 = 'thai_geo_p3';
+
+  try {
+    const p1 = cache.get(KEY1);
+    if (p1) {
+      const p2 = cache.get(KEY2) || '';
+      const p3 = cache.get(KEY3) || '';
+      return JSON.parse(p1 + p2 + p3);
+    }
+  } catch (e) { }
+
+  const urls = [
+    'https://cdn.jsdelivr.net/gh/apisit/thailand.json@master/thailand.json',
+    'https://raw.githubusercontent.com/apisit/thailand.json/master/thailand.json',
+  ];
+
+  let geo = null;
+  for (const url of urls) {
+    try {
+      const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
+      if (res.getResponseCode() === 200) {
+        geo = JSON.parse(res.getContentText('UTF-8'));
+        break;
+      }
+    } catch (e) { }
+  }
+
+  if (!geo) return null;
+
+  try {
+    const str = JSON.stringify(geo);
+    const chunk = Math.ceil(str.length / 3);
+    cache.put(KEY1, str.slice(0, chunk), 21600);
+    cache.put(KEY2, str.slice(chunk, chunk * 2), 21600);
+    cache.put(KEY3, str.slice(chunk * 2), 21600);
+  } catch (e) { }
+
+  return geo;
+}
+
+
+// ============================================================
+// getDashboardData — อ่านชีต Report รายเดือน
+// ============================================================
+function getDashboardData(yearStr) {
+  yearStr = yearStr || '2569';
+  const ssId = REPORT_SHEET_IDS[yearStr];
+  if (!ssId) return { months: [], error: 'ไม่พบ Spreadsheet ID สำหรับปี ' + yearStr };
+
+  let ss;
+  try {
+    ss = SpreadsheetApp.openById(ssId);
+  } catch (e) {
+    return { months: [], error: 'เปิด Spreadsheet ไม่ได้: ' + e.message };
+  }
+
+  const result = { months: [] };
+
+  MONTH_TABS.forEach((tabName, monthIdx) => {
+    const sheet = ss.getSheetByName(tabName);
+    if (!sheet || sheet.getLastRow() < 2) return;
+
+    // ⚠️ [COL-REPORT] อ่านทุกคอลัมน์อัตโนมัติด้วย getDataRange()
+    //    ค่า index ใช้ผ่าน RCOL ที่ประกาศด้านบน
+    //    ถ้าเพิ่ม/เลื่อนคอลัมน์ในชีต Report → แก้ RCOL ด้านบนจุดเดียว
+    const data = sheet.getDataRange().getValues();
+
+    const ordersSet = new Set();
+    let pieces = 0, revenue = 0, boxes = 0;
+    const carriers = {}, carrierRows = {},
+      staffMap = {}, custMap = {}, custRows = {},
+      prodMap = {}, provMap = {},
+      custNameMap = {},
+      provIVSet = {},
+      provProdMap = {},
+      provCustMap = {},
+      provCustIVSet = {};
+
+    // Pass 1: สร้าง ivProvMap
+    const ivProvMap = {};
+    let lastProv = '';
+    for (let i = 1; i < data.length; i++) {
+      const iv = String(data[i][RCOL.iv] || '').trim();
+      const rawProv = String(data[i][RCOL.province] || '').trim();
+      if (rawProv) lastProv = rawProv;
+      if (iv && !ivProvMap[iv]) ivProvMap[iv] = lastProv || '';
+    }
+
+    // Pass 2: วนนับข้อมูล
+    for (let i = 1; i < data.length; i++) {
+      const row = data[i];
+      const iv = String(row[RCOL.iv] || '').trim();
+      const qty = Number(row[RCOL.qty]) || 0;
+      const total = Number(row[RCOL.total]) || 0;
+      const numBoxes = Number(row[RCOL.boxes]) || 0;
+      const carrier = String(row[RCOL.carrier] || '').trim();
+      const staff = String(row[RCOL.staff] || '').trim();
+      const custCode = String(row[RCOL.customerCode] || '').trim();
+      const custName = String(row[RCOL.custName] || '').trim();
+      const pCode = String(row[RCOL.productCode] || '').trim();
+      const pName = String(row[RCOL.productName] || '').trim();
+      const province = iv ? (ivProvMap[iv] || '') : '';
+
+      pieces += qty;
+      revenue += total;
+      boxes += numBoxes;
+
+      if (pCode) {
+        if (!prodMap[pCode]) prodMap[pCode] = { name: pName, qty: 0, revenue: 0 };
+        prodMap[pCode].qty += qty;
+        prodMap[pCode].revenue += total;
+      }
+
+      if (province) {
+        if (!provMap[province]) provMap[province] = { orders: 0, pieces: 0, revenue: 0 };
+        provMap[province].pieces += qty;
+        provMap[province].revenue += total;
+      }
+
+      if (!iv) continue;
+
+      if (!ordersSet.has(iv)) {
+        ordersSet.add(iv);
+        if (carrier) carriers[carrier] = (carriers[carrier] || 0) + 1;
+        if (staff) staffMap[staff] = (staffMap[staff] || 0) + 1;
+        if (custCode) {
+          custMap[custCode] = (custMap[custCode] || 0) + 1;
+          if (custName && !custNameMap[custCode]) custNameMap[custCode] = custName;
+        }
+      }
+
+      if (province) {
+        if (!provIVSet[province]) provIVSet[province] = new Set();
+        if (!provIVSet[province].has(iv)) {
+          provIVSet[province].add(iv);
+          provMap[province].orders += 1;
+        }
+      }
+
+      if (province && pCode) {
+        if (!provProdMap[province]) provProdMap[province] = {};
+        if (!provProdMap[province][pCode]) provProdMap[province][pCode] = { name: pName, qty: 0, revenue: 0 };
+        provProdMap[province][pCode].qty += qty;
+        provProdMap[province][pCode].revenue += total;
+      }
+
+      if (province && custCode) {
+        const pvKey = province + '||' + custCode;
+        if (!provCustIVSet[pvKey]) provCustIVSet[pvKey] = new Set();
+        if (!provCustIVSet[pvKey].has(iv)) {
+          provCustIVSet[pvKey].add(iv);
+          if (!provCustMap[province]) provCustMap[province] = {};
+          provCustMap[province][custCode] = (provCustMap[province][custCode] || 0) + 1;
+        }
+      }
+
+      if (carrier) carrierRows[carrier] = (carrierRows[carrier] || 0) + 1;
+      if (custCode) custRows[custCode] = (custRows[custCode] || 0) + 1;
+    }
+
+    result.months.push({
+      monthIdx,
+      monthName: tabName,
+      orders: ordersSet.size,
+      pieces, revenue, boxes,
+      carriers: Object.entries(carriers).map(([name, count]) => ({
+        name, count, rowCount: carrierRows[name] || count
+      })).sort((a, b) => b.count - a.count),
+      staff: Object.entries(staffMap).map(([name, orders]) => ({ name, orders }))
+        .sort((a, b) => b.orders - a.orders),
+      customers: Object.entries(custMap).map(([code, orders]) => ({
+        code, name: custNameMap[code] || '', orders, rowCount: custRows[code] || orders
+      })).sort((a, b) => b.orders - a.orders).slice(0, 20),
+      products: Object.entries(prodMap).map(([code, v]) => ({
+        code, name: v.name, qty: v.qty, revenue: v.revenue
+      })).sort((a, b) => b.qty - a.qty).slice(0, 20),
+      provinces: Object.entries(provMap).map(([name, v]) => ({
+        name, orders: v.orders, pieces: v.pieces, revenue: v.revenue
+      })).sort((a, b) => b.orders - a.orders),
+      provProducts: Object.entries(provProdMap).reduce((acc, [prov, pMap]) => {
+        acc[prov] = Object.entries(pMap).map(([code, v]) => ({
+          code, name: v.name, qty: v.qty, revenue: v.revenue
+        })).sort((a, b) => b.qty - a.qty).slice(0, 10);
+        return acc;
+      }, {}),
+      provCustomers: Object.entries(provCustMap).reduce((acc, [prov, cMap]) => {
+        acc[prov] = Object.entries(cMap).map(([code, orders]) => ({
+          code, orders
+        })).sort((a, b) => b.orders - a.orders).slice(0, 10);
+        return acc;
+      }, {}),
+      prevOrders: 0, prevPieces: 0, prevRevenue: 0, prevBoxes: 0,
+    });
+  });
+
+  // เปรียบเทียบปีก่อน
+  const prevYear = String(parseInt(yearStr) - 1);
+  const prevId = REPORT_SHEET_IDS[prevYear];
+  if (prevId) {
+    try {
+      const prevSS = SpreadsheetApp.openById(prevId);
+      result.months.forEach(m => {
+        const pSheet = prevSS.getSheetByName(m.monthName);
+        if (!pSheet || pSheet.getLastRow() < 2) return;
+        const pData = pSheet.getDataRange().getValues();
+        const pIVs = new Set();
+        let pPieces = 0, pRevenue = 0, pBoxes = 0;
+        for (let i = 1; i < pData.length; i++) {
+          const iv = String(pData[i][RCOL.iv] || '').trim();
+          if (!iv) continue;
+          pIVs.add(iv);
+          pPieces += Number(pData[i][RCOL.qty]) || 0;
+          pRevenue += Number(pData[i][RCOL.total]) || 0;
+          pBoxes += Number(pData[i][RCOL.boxes]) || 0;
+        }
+        m.prevOrders = pIVs.size;
+        m.prevPieces = pPieces;
+        m.prevRevenue = pRevenue;
+        m.prevBoxes = pBoxes;
+      });
+    } catch (e) { }
+  }
+
+  try { result.geoJson = getThaiGeoJson(); } catch (e) { result.geoJson = null; }
+
+  return result;
+}
+
+
+// ============================================================
+// saveData — เขียนลงชีต Database
+//
+// ⚠️ ถ้าต้องการเพิ่มคอลัมน์ใหม่ใน Database ต้องแก้ 4 จุด:
+//   1. [DB-HEADER]  — array ชื่อหัวคอลัมน์ + จำนวน
+//   2. [DB-ROWS]    — array ข้อมูลแต่ละแถว + index ใหม่
+//   3. [DB-RANGE]   — getRange ตัวเลขจำนวนคอลัมน์
+//   4. [DB-MERGE]   — array คอลัมน์ที่ merge (ถ้าต้องการ)
+//
+// 📌 โครงสร้างปัจจุบัน (8 คอลัมน์ A-H):
+//   A(1)=รหัสขนส่ง  B(2)=วันที่    C(3)=เลขIV     D(4)=จำนวนชิ้น
+//   E(5)=จำนวนกล่อง F(6)=ชื่อขนส่ง G(7)=รหัสกล่อง H(8)=สถานะ
+//
+// ⚠️ Col I (9) ถูกใช้โดย savePlateImage() สำหรับ URL รูปทะเบียน
+//    ถ้าจะเพิ่มคอลัมน์ใหม่ให้เริ่มที่ Col J (10) เป็นต้นไป
+// ============================================================
+function saveData(formData) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sheet = ss.getSheetByName('Database');
+    if (!sheet) sheet = ss.insertSheet('Database');
+
+    if (sheet.getLastRow() === 0) {
+      // ── [DB-HEADER] จุดที่ 1: แก้ชื่อ header และจำนวนคอลัมน์ ──
+      // ถ้าเพิ่มคอลัมน์ใหม่ → เพิ่มชื่อต่อท้าย array
+      //                      → เปลี่ยน 8 เป็นจำนวนคอลัมน์ใหม่
+      const hdr = sheet.getRange(1, 1, 1, 8); // [DB-RANGE] ← เปลี่ยน 8 ถ้าเพิ่มคอลัมน์
+      hdr.setValues([[
+        'รหัสขนส่ง',    // Col A (1)
+        'วันที่',        // Col B (2)
+        'เลขIV',         // Col C (3)
+        'จำนวนทั้งหมด', // Col D (4)
+        'จำนวนกล่อง',   // Col E (5)
+        'ชื่อขนส่ง',    // Col F (6)
+        'รหัสกล่อง',    // Col G (7)
+        'สถานะ',         // Col H (8)
+        // 'หมายเหตุ',  // Col I (9) ← ตัวอย่างเพิ่มใหม่ (แต่ I ถูกจองโดย savePlateImage แล้ว)
+        // 'ข้อมูลเพิ่ม',// Col J (10) ← เพิ่มได้ที่นี่
+      ]]);
+      hdr.setFontWeight('bold');
+      hdr.setBackground('#f2f2f2');
+      sheet.setFrozenRows(1);
+    }
+
+    const now = new Date();
+    const timestamp = Utilities.formatDate(now, Session.getScriptTimeZone(), "dd/MM/yyyy");
+    const qty = Number(formData.qty) || 1;
+    const boxes = formData.boxes;
+    const customer = formData.customerCode || '';
+    const startRow = sheet.getLastRow() + 1;
+    const numRows = boxes.length;
+
+    // ── [DB-ROWS] จุดที่ 2: แก้ array ข้อมูล ──
+    // แต่ละกล่องได้ 1 แถว — idx===0 คือแถวแรกของ IV นั้น
+    // ถ้าเพิ่มคอลัมน์ใหม่ → เพิ่ม element ต่อท้าย array
+    // ⚠️ index [0]-[7] ตรงกับ Col A-H ตามลำดับ
+    const rows = boxes.map((box, idx) => [
+      idx === 0 ? customer : '',  // [0] Col A — รหัสขนส่ง     (แถวแรกของ IV)
+      idx === 0 ? timestamp : '',  // [1] Col B — วันที่         (แถวแรกของ IV)
+      idx === 0 ? formData.ivNumber : '',  // [2] Col C — เลขIV          (แถวแรกของ IV)
+      idx === 0 ? qty : '',  // [3] Col D — จำนวนชิ้น      (แถวแรกของ IV)
+      Number(box.count) || 1,                  // [4] Col E — จำนวนกล่อง    (ทุกแถว)
+      idx === 0 ? formData.shippingCode : '',  // [5] Col F — ชื่อขนส่ง     (แถวแรกของ IV)
+      box.code,                                // [6] Col G — รหัสกล่อง     (ทุกแถว)
+      idx === 0 ? 'ยังไม่ได้ส่ง' : '',  // [7] Col H — สถานะ          (แถวแรกของ IV)
+      // idx === 0 ? formData.newField  : '',  // [8] Col I — ⚠️ ถูกจองโดย savePlateImage()
+      // idx === 0 ? formData.remark    : '',  // [9] Col J — ตัวอย่างเพิ่มได้ที่นี่
+    ]);
+
+    // ── [DB-RANGE] จุดที่ 3: แก้จำนวนคอลัมน์ใน getRange ──
+    // ปัจจุบัน = 8  ถ้าเพิ่มคอลัมน์ → เปลี่ยนทุก 8 ด้านล่างให้ตรงกัน
+    const range = sheet.getRange(startRow, 1, numRows, 8); // [DB-RANGE] ← เปลี่ยน 8
+    sheet.getRange(startRow, 1, numRows, 2).setNumberFormat('@'); // Col A-B บันทึกเป็น text
+    range.setValues(rows);
+
+    if (numRows > 1) {
+      // ── [DB-MERGE] จุดที่ 4: คอลัมน์ที่ merge เมื่อมีหลายกล่องใน 1 IV ──
+      // 1=A 2=B 3=C 4=D 6=F 8=H (Col E=5 และ G=7 ไม่ merge เพราะแต่ละแถวต่างกัน)
+      // ถ้าเพิ่มคอลัมน์ใหม่ที่ต้องการ merge → เพิ่มเลขคอลัมน์เข้า array นี้
+      const mergeCols = [1, 2, 3, 4, 6, 8]; // [DB-MERGE] ← เพิ่มเลขคอลัมน์ใหม่ถ้าต้องการ merge
+      mergeCols.forEach(col => {
+        sheet.getRange(startRow, col, numRows, 1).merge();
+        sheet.getRange(startRow, col, numRows, 1).setVerticalAlignment('middle');
+      });
+      sheet.getRange(startRow, 1, numRows, 8) // [DB-RANGE] ← เปลี่ยน 8
+        .setBorder(true, true, true, true, false, false, '#cccccc', SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
+      sheet.getRange(startRow, 5, numRows, 1)
+        .setBorder(null, null, null, null, null, true, '#dddddd', SpreadsheetApp.BorderStyle.SOLID);
+      sheet.getRange(startRow, 7, numRows, 1)
+        .setBorder(null, null, null, null, null, true, '#dddddd', SpreadsheetApp.BorderStyle.SOLID);
+    } else {
+      sheet.getRange(startRow, 1, 1, 8) // [DB-RANGE] ← เปลี่ยน 8
+        .setBorder(true, true, true, true, false, false, '#dddddd', SpreadsheetApp.BorderStyle.SOLID);
+    }
+
+    const groupColor = (Math.floor((startRow - 2) / 1) % 2 === 0) ? '#ffffff' : '#fafafa';
+    sheet.getRange(startRow, 1, numRows, 8).setBackground(groupColor); // [DB-RANGE] ← เปลี่ยน 8
+
+    return "SUCCESS";
+  } catch (e) {
+    throw new Error("บันทึกไม่สำเร็จ: " + e.message);
+  }
+}
+
+
+// ============================================================
+// getCarrierSummary — อ่านชีต Database
+//
+// ⚠️ [COL-DB] ถ้าเลื่อน/เพิ่มคอลัมน์ใน Database → แก้ index ด้านล่าง:
+//   data[i][1] = Col B วันที่
+//   data[i][2] = Col C เลขIV
+//   data[i][3] = Col D จำนวนชิ้น
+//   data[i][5] = Col F ชื่อขนส่ง
+//   data[i][7] = Col H สถานะ
+// ============================================================
+function getCarrierSummary(dateStr) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Database');
+  if (!sheet || sheet.getLastRow() < 2) return { stats: {}, totalPieces: 0 };
+
+  if (!dateStr) {
+    const now = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    dateStr = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
+  }
+
+  // getDataRange() อ่านทุกคอลัมน์อัตโนมัติ ไม่ต้องแก้เมื่อเพิ่มคอลัมน์
+  const data = sheet.getDataRange().getValues();
+  const stats = {};
+  const uniqueIVs = new Set();
+  let totalPieces = 0;
+
+  for (let i = 1; i < data.length; i++) {
+    const raw = data[i][1]; // [COL-DB] Col B — วันที่
+    let rowDate = '';
+    if (raw instanceof Date && !isNaN(raw)) {
+      const d = raw;
+      rowDate = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+    } else {
+      rowDate = String(raw).trim();
+    }
+    if (rowDate !== dateStr) continue;
+
+    const iv = String(data[i][2]).trim(); // [COL-DB] Col C — เลขIV
+    const carrier = String(data[i][5]).trim(); // [COL-DB] Col F — ชื่อขนส่ง
+    const qty = Number(data[i][3]) || 0;  // [COL-DB] Col D — จำนวนชิ้น
+
+    if (iv && !uniqueIVs.has(iv) && carrier && carrier !== '' && carrier !== '1') {
+      stats[carrier] = (stats[carrier] || 0) + 1;
+      uniqueIVs.add(iv);
+      totalPieces += qty;
+    }
+  }
+
+  // นับ done per carrier
+  const doneStats = {};
+  const doneIVs = new Set();
+  for (let i = 1; i < data.length; i++) {
+    const raw = data[i][1]; // [COL-DB] Col B — วันที่
+    let rowDate = '';
+    if (raw instanceof Date && !isNaN(raw)) {
+      const d = raw;
+      rowDate = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+    } else { rowDate = String(raw).trim(); }
+    if (rowDate !== dateStr) continue;
+
+    const iv = String(data[i][2]).trim(); // [COL-DB] Col C — เลขIV
+    const carrier = String(data[i][5]).trim(); // [COL-DB] Col F — ชื่อขนส่ง
+    const status = String(data[i][7] || '').trim(); // [COL-DB] Col H — สถานะ
+    if (iv && status === 'ส่งสำเร็จ' && !doneIVs.has(iv) && carrier) {
+      doneStats[carrier] = (doneStats[carrier] || 0) + 1;
+      doneIVs.add(iv);
+    }
+  }
+
+  return { stats, totalPieces, doneStats };
+}
+
+
+// ============================================================
+// getCarrierOrders — อ่านชีต Database
+//
+// ⚠️ [COL-DB] ถ้าเลื่อน/เพิ่มคอลัมน์ใน Database → แก้ index ด้านล่าง:
+//   data[i][1] = Col B วันที่
+//   data[i][5] = Col F ชื่อขนส่ง
+//   data[i][2] = Col C เลขIV
+//   data[i][0] = Col A รหัสขนส่ง (customer code)
+//   data[i][3] = Col D จำนวนชิ้น
+//   data[i][6] = Col G รหัสกล่อง
+//   data[i][4] = Col E จำนวนกล่อง
+// ============================================================
+function getCarrierOrders(carrierName, dateStr) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Database');
+  if (!sheet || sheet.getLastRow() < 2) return [];
+
+  const data = sheet.getDataRange().getValues();
+  const orders = {};
+  const orderSeq = [];
+
+  for (let i = 1; i < data.length; i++) {
+    const rawDate = data[i][1]; // [COL-DB] Col B — วันที่
+    const rawCarrier = String(data[i][5]).trim(); // [COL-DB] Col F — ชื่อขนส่ง
+
+    let rowDate = '';
+    if (rawDate instanceof Date && !isNaN(rawDate)) {
+      const d = rawDate;
+      rowDate = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+    } else {
+      rowDate = String(rawDate).trim();
+    }
+
+    if (rowDate !== dateStr) continue;
+    if (rawCarrier !== carrierName) continue;
+
+    const iv = String(data[i][2]).trim(); // [COL-DB] Col C — เลขIV
+    const customer = String(data[i][0]).trim(); // [COL-DB] Col A — รหัสขนส่ง
+    const qty = Number(data[i][3]) || 0;  // [COL-DB] Col D — จำนวนชิ้น
+    const boxCode = String(data[i][6]).trim(); // [COL-DB] Col G — รหัสกล่อง
+    const boxCount = Number(data[i][4]) || 1;  // [COL-DB] Col E — จำนวนกล่อง
+
+    if (!iv) continue;
+
+    if (!orders[iv]) {
+      orders[iv] = { customerCode: customer, ivNumber: iv, qty, boxes: [] };
+      orderSeq.push(iv);
+    }
+    if (boxCode) orders[iv].boxes.push({ code: boxCode, count: boxCount });
+  }
+
+  return orderSeq.map(iv => orders[iv]);
+}
+
+
+// ============================================================
+// getCustomerCarrierMap — อ่านชีต ขนส่ง
+//
+// ⚠️ [COL-CARRIER] ถ้าเลื่อน/เพิ่มคอลัมน์ในชีต ขนส่ง → แก้ index ด้านล่าง:
+//   data[i][0] = Col A รหัสขนส่ง
+//   data[i][1] = Col B ชื่อขนส่ง
+// ============================================================
+function getCustomerCarrierMap() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('ขนส่ง');
+  if (!sheet || sheet.getLastRow() < 2) return {};
+
+  const data = sheet.getDataRange().getValues();
+  const result = {};
+
+  const startRow = (String(data[0][0]).trim() === 'รหัสขนส่ง' || String(data[0][0]).trim() === '') ? 1 : 0;
+
+  for (let i = startRow; i < data.length; i++) {
+    const custCode = String(data[i][0] || '').trim(); // [COL-CARRIER] Col A — รหัสขนส่ง
+    const carrier = String(data[i][1] || '').trim(); // [COL-CARRIER] Col B — ชื่อขนส่ง
+    if (!custCode || !carrier) continue;
+
+    if (!result[custCode]) result[custCode] = [];
+    if (!result[custCode].includes(carrier)) result[custCode].push(carrier);
+  }
+
+  return result;
+}
+
+
+// ============================================================
+// markDelivered — เขียน Col H (8) ชีต Database
+//
+// ⚠️ [COL-DB] ถ้าย้าย Col H (สถานะ) ไปคอลัมน์อื่น:
+//   data[i][2]        → แก้ index อ่าน Col C (เลขIV)
+//   getRange(i+1, 8)  → เปลี่ยน 8 เป็นหมายเลขคอลัมน์ใหม่
+// ============================================================
+function markDelivered(ivNumber, dateStr) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Database');
+  if (!sheet || sheet.getLastRow() < 2) return false;
+
+  const data = sheet.getDataRange().getValues();
+  let found = false;
+  let inBlock = false;
+
+  for (let i = 1; i < data.length; i++) {
+    const iv = String(data[i][2] || '').trim(); // [COL-DB] Col C — เลขIV
+
+    if (iv === ivNumber) {
+      sheet.getRange(i + 1, 8).setValue('ส่งสำเร็จ'); // [COL-DB] Col H (8) — สถานะ
+      found = true;
+      inBlock = true;
+    } else if (iv === '' && inBlock) {
+      sheet.getRange(i + 1, 8).setValue('ส่งสำเร็จ'); // [COL-DB] Col H (8) — แถวกล่องใน IV เดียวกัน
+    } else if (iv !== '') {
+      inBlock = false;
+    }
+  }
+  return found;
+}
+
+
+// ============================================================
+// getDeliveryStatus — อ่านชีต Database
+//
+// ⚠️ [COL-DB] ถ้าเลื่อน/เพิ่มคอลัมน์ใน Database → แก้ index ด้านล่าง:
+//   data[i][1] = Col B วันที่
+//   data[i][2] = Col C เลขIV
+//   data[i][7] = Col H สถานะ
+// ============================================================
+function getDeliveryStatus(dateStr) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Database');
+  if (!sheet || sheet.getLastRow() < 2) return {};
+
+  const data = sheet.getDataRange().getValues();
+  const result = {};
+
+  for (let i = 1; i < data.length; i++) {
+    const raw = data[i][1]; // [COL-DB] Col B — วันที่
+    let rowDate = '';
+    if (raw instanceof Date && !isNaN(raw)) {
+      rowDate = `${String(raw.getDate()).padStart(2, '0')}/${String(raw.getMonth() + 1).padStart(2, '0')}/${raw.getFullYear()}`;
+    } else {
+      rowDate = String(raw).trim();
+    }
+    if (rowDate !== dateStr) continue;
+
+    const iv = String(data[i][2] || '').trim(); // [COL-DB] Col C — เลขIV
+    const status = String(data[i][7] || '').trim(); // [COL-DB] Col H — สถานะ
+    if (iv) result[iv] = status;
+  }
+  return result;
+}
+
+
+// ============================================================
+// markAllDelivered — เขียน Col H (8) ชีต Database
+//
+// ⚠️ [COL-DB] ถ้าเลื่อน/เพิ่มคอลัมน์ใน Database → แก้ index ด้านล่าง:
+//   data[i][2]        = Col C เลขIV
+//   data[i][5]        = Col F ชื่อขนส่ง
+//   data[i][1]        = Col B วันที่
+//   getRange(i+1, 8)  → เปลี่ยน 8 ถ้าย้าย Col H
+// ============================================================
+function markAllDelivered(carrierName, dateStr) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Database');
+  if (!sheet || sheet.getLastRow() < 2) return 0;
+
+  const data = sheet.getDataRange().getValues();
+  const marked = new Set();
+
+  let blockDate = '', blockCarrier = '', blockIV = '';
+  const rowsToMark = [];
+
+  for (let i = 1; i < data.length; i++) {
+    const iv = String(data[i][2] || '').trim(); // [COL-DB] Col C — เลขIV
+    const carrier = String(data[i][5] || '').trim(); // [COL-DB] Col F — ชื่อขนส่ง
+    const raw = data[i][1];                      // [COL-DB] Col B — วันที่
+    let rowDate = '';
+    if (raw instanceof Date && !isNaN(raw)) {
+      rowDate = `${String(raw.getDate()).padStart(2, '0')}/${String(raw.getMonth() + 1).padStart(2, '0')}/${raw.getFullYear()}`;
+    } else if (raw) {
+      rowDate = String(raw).trim();
+    }
+
+    if (iv !== '') {
+      blockIV = iv;
+      blockCarrier = carrier;
+      blockDate = rowDate;
+    }
+
+    if (blockDate !== dateStr) continue;
+    if (blockCarrier !== carrierName) continue;
+    if (!blockIV) continue;
+
+    rowsToMark.push(i);
+    marked.add(blockIV);
+  }
+
+  rowsToMark.forEach(i => {
+    sheet.getRange(i + 1, 8).setValue('ส่งสำเร็จ'); // [COL-DB] Col H (8) — สถานะ
+  });
+
+  return marked.size;
+}
+
+
+// ============================================================
+// getCarrierDetailData — รวม 3 function ส่งกลับพร้อมกัน
+// ============================================================
+function getCarrierDetailData(carrierName, dateStr) {
+  return {
+    status: getDeliveryStatus(dateStr),
+    orders: getCarrierOrders(carrierName, dateStr),
+    plateUrl: getPlateImageUrl(carrierName, dateStr)
+  };
+}
+
+
+// ============================================================
+// savePlateImage — อัปโหลดรูปทะเบียน เขียน Col I (9) ชีต Database
+//
+// ⚠️ [COL-DB] Col I (9) ถูกจองสำหรับ URL รูปทะเบียนโดยเฉพาะ
+//    ถ้าต้องการย้ายไปคอลัมน์อื่น → แก้ทุก (column 9) และ data[i][8] ด้านล่าง
+//    พร้อมกันกับ getPlateImageUrl() ด้วย
+//
+//    การอ่าน index ใน Database (อ่านแค่ Col A-H = 8 คอลัมน์):
+//   data[i][1] = Col B วันที่
+//   data[i][5] = Col F ชื่อขนส่ง
+//   data[i][2] = Col C เลขIV
+// ============================================================
+function savePlateImage(payload) {
+  const { carrierName, dateStr, base64Data, mimeType } = payload;
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('Database');
+    if (!sheet) return { error: 'NO_SHEET' };
+
+    // สร้าง header Col I ถ้ายังไม่มี
+    if (!sheet.getRange(1, 9).getValue()) { // [COL-DB] Col I (9) — รูปทะเบียน
+      sheet.getRange(1, 9).setValue('รูปทะเบียน');
+      sheet.getRange(1, 9).setFontWeight('bold').setBackground('#f2f2f2');
+    }
+
+    // อัปโหลดรูปไป Drive
+    const folder = DriveApp.getFolderById('15j8D_s9aP4sUufAgXtn97ETnpPm1w83_');
+    const filename = `PLATE_${carrierName}_${dateStr}.jpg`;
+    const existing = folder.getFilesByName(filename);
+    while (existing.hasNext()) existing.next().setTrashed(true);
+
+    const blob = Utilities.newBlob(
+      Utilities.base64Decode(base64Data),
+      mimeType || 'image/jpeg',
+      filename
+    );
+    const file = folder.createFile(blob);
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    const url = 'https://lh3.googleusercontent.com/d/' + file.getId();
+
+    // หาแถวที่ตรงวันที่ + ขนส่ง แล้วเขียน URL ลง Col I
+    const lastRow = sheet.getLastRow();
+    if (lastRow >= 2) {
+      // [DB-RANGE] อ่านแค่ Col A-H (8 คอลัมน์) — Col I เขียนแยกต่างหาก
+      const data = sheet.getRange(2, 1, lastRow - 1, 8).getValues();
+      for (let i = 0; i < data.length; i++) {
+        const rawDate = data[i][1]; // [COL-DB] Col B — วันที่ (index 1)
+        let rowDate = '';
+        if (rawDate instanceof Date && !isNaN(rawDate)) {
+          rowDate = `${String(rawDate.getDate()).padStart(2, '0')}/${String(rawDate.getMonth() + 1).padStart(2, '0')}/${rawDate.getFullYear()}`;
+        } else {
+          rowDate = String(rawDate || '').trim();
+        }
+        const rowCarrier = String(data[i][5] || '').trim(); // [COL-DB] Col F — ชื่อขนส่ง
+        const rowIV = String(data[i][2] || '').trim(); // [COL-DB] Col C — เลขIV
+        if (rowDate === dateStr && rowCarrier === carrierName && rowIV) {
+          sheet.getRange(i + 2, 9).setValue(url); // [COL-DB] Col I (9) — URL รูปทะเบียน
+        }
+      }
+    }
+
+    return { success: true, url };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+
+// ============================================================
+// getPlateImageUrl — อ่าน Col I (9) ชีต Database
+//
+// ⚠️ [COL-DB] ถ้าย้าย Col I ไปที่อื่น → แก้พร้อมกับ savePlateImage():
+//   getRange(2, 1, ..., 9)  → เปลี่ยน 9 เป็นจำนวนคอลัมน์ที่อ่าน
+//   data[i][1] = Col B วันที่
+//   data[i][5] = Col F ชื่อขนส่ง
+//   data[i][2] = Col C เลขIV
+//   data[i][8] = Col I URL รูปทะเบียน ← เปลี่ยน index นี้ถ้าย้าย col
+// ============================================================
+function getPlateImageUrl(carrierName, dateStr) {
+  try {
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Database');
+    if (!sheet || sheet.getLastRow() < 2) return null;
+
+    // [DB-RANGE] อ่าน Col A-I (9 คอลัมน์) เพื่อให้ได้ index [8] = Col I
+    const data = sheet.getRange(2, 1, sheet.getLastRow() - 1, 9).getValues();
+    for (let i = 0; i < data.length; i++) {
+      const rawDate = data[i][1]; // [COL-DB] Col B — วันที่
+      let rowDate = '';
+      if (rawDate instanceof Date && !isNaN(rawDate)) {
+        rowDate = `${String(rawDate.getDate()).padStart(2, '0')}/${String(rawDate.getMonth() + 1).padStart(2, '0')}/${rawDate.getFullYear()}`;
+      } else {
+        rowDate = String(rawDate || '').trim();
+      }
+      const rowCarrier = String(data[i][5] || '').trim(); // [COL-DB] Col F — ชื่อขนส่ง
+      const rowIV = String(data[i][2] || '').trim(); // [COL-DB] Col C — เลขIV
+      const url = String(data[i][8] || '').trim(); // [COL-DB] Col I — URL รูปทะเบียน
+      if (rowDate === dateStr && rowCarrier === carrierName && rowIV && url) {
+        return url;
+      }
+    }
+    return null;
+  } catch (e) {
+    return null;
+  }
+}
+
+
+// ============================================================
+// unmarkDelivered — เขียน Col H (8) ชีต Database
+//
+// ⚠️ [COL-DB] ถ้าย้าย Col H (สถานะ) → แก้ getRange(i+1, 8) เป็นเลขใหม่
+//   data[i][2] = Col C เลขIV
+// ============================================================
+function unmarkDelivered(ivNumber, dateStr) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Database');
+  if (!sheet || sheet.getLastRow() < 2) return false;
+
+  const data = sheet.getDataRange().getValues();
+  let inBlock = false;
+
+  for (let i = 1; i < data.length; i++) {
+    const iv = String(data[i][2] || '').trim(); // [COL-DB] Col C — เลขIV
+
+    if (iv === ivNumber) {
+      sheet.getRange(i + 1, 8).setValue('ยังไม่ได้ส่ง'); // [COL-DB] Col H (8) — สถานะ
+      inBlock = true;
+    } else if (iv === '' && inBlock) {
+      sheet.getRange(i + 1, 8).setValue('ยังไม่ได้ส่ง'); // [COL-DB] Col H (8) — แถวกล่อง
+    } else if (iv !== '') {
+      inBlock = false;
+    }
+  }
+  return true;
+}
+
+
+// ============================================================
+// saveStockData — อ่าน/เขียนชีต Stock และ StockLog
+//
+// ⚠️ [COL-STOCK] โครงสร้างชีต Stock และ StockLog เหมือนกันทุกอย่าง:
+//   Col A (1) = วันที่
+//   Col B (2) = ชื่อกล่อง
+//   Col C (3) = นับจริงล่าสุด
+//   Col D (4) = รับ/จ่าย (delta)
+//   Col E (5) = คงเหลือ
+//
+//   ถ้าเพิ่มคอลัมน์ใหม่ → แก้ setValues array และ getRange(..., 5)
+//   ทั้งใน Stock และ StockLog พร้อมกัน
+// ============================================================
+function saveStockData(payload) {
+  const { rowIndex, boxName, counted, dateStr } = payload;
+  const ss = SpreadsheetApp.openById('111gm0jrqvqeVO7p1jmWAjvQKqQ2XekEETUaUDJPFs-A');
+
+  const stockSheet = ss.getSheetByName('Stock');
+  const logSheet = ss.getSheetByName('StockLog');
+  if (!stockSheet || !logSheet) return { error: 'NO_SHEET' };
+
+  const lock = LockService.getScriptLock();
+  try { lock.waitLock(10000); } catch (e) { return { error: 'LOCK_TIMEOUT' }; }
+
+  try {
+    let targetRow = rowIndex;
+
+    if (!targetRow) {
+      const lastRow = stockSheet.getLastRow();
+      let found = -1;
+      if (lastRow >= 2) {
+        // [COL-STOCK] อ่าน Col B (2) — ชื่อกล่อง
+        const names = stockSheet.getRange(2, 2, lastRow - 1, 1).getValues();
+        names.forEach((r, i) => {
+          if (String(r[0] || '').trim() === boxName) found = i + 2;
+        });
+      }
+      if (found > 0) {
+        targetRow = found;
+      } else {
+        targetRow = stockSheet.getLastRow() + 1;
+        stockSheet.getRange(targetRow, 2).setValue(boxName); // [COL-STOCK] Col B — ชื่อกล่อง
+      }
+    }
+
+    // [COL-STOCK] อ่าน Col E (5) — คงเหลือเดิม
+    const prevRemaining = Number(stockSheet.getRange(targetRow, 5).getValue()) || 0;
+    const delta = counted - prevRemaining;
+    const remaining = counted;
+
+    // ── เขียนลงชีต Stock ──
+    // [RANGE-STOCK] ปัจจุบัน 5 คอลัมน์ — ถ้าเพิ่ม → เปลี่ยน 5 และ array
+    stockSheet.getRange(targetRow, 1, 1, 5).setValues([[
+      dateStr,   // [COL-STOCK] Col A (1) — วันที่
+      boxName,   // [COL-STOCK] Col B (2) — ชื่อกล่อง
+      counted,   // [COL-STOCK] Col C (3) — นับจริง
+      delta,     // [COL-STOCK] Col D (4) — รับ/จ่าย
+      remaining, // [COL-STOCK] Col E (5) — คงเหลือ
+      // newVal, // [COL-STOCK] Col F (6) ← ตัวอย่างเพิ่มใหม่ (เปลี่ยน 5→6 ด้วย)
+    ]]);
+    stockSheet.getRange(targetRow, 1).setNumberFormat('@'); // Col A = text
+
+    // ── เขียนลงชีต StockLog ──
+    // [RANGE-STOCK] ปัจจุบัน 5 คอลัมน์ — ถ้าเพิ่ม → เปลี่ยน 5 และ array พร้อมกับ Stock
+    const newLogRow = logSheet.getLastRow() + 1;
+    logSheet.getRange(newLogRow, 1, 1, 5).setValues([[
+      dateStr,   // [COL-STOCK] Col A (1) — วันที่
+      boxName,   // [COL-STOCK] Col B (2) — ชื่อกล่อง
+      counted,   // [COL-STOCK] Col C (3) — นับจริง
+      delta,     // [COL-STOCK] Col D (4) — รับ/จ่าย
+      remaining, // [COL-STOCK] Col E (5) — คงเหลือ
+    ]]);
+    logSheet.getRange(newLogRow, 1).setNumberFormat('@'); // Col A = text
+
+    const color = (newLogRow % 2 === 0) ? '#f9fafb' : '#ffffff';
+    logSheet.getRange(newLogRow, 1, 1, 5).setBackground(color); // [RANGE-STOCK] ← เปลี่ยน 5
+
+    return { delta, remaining, rowIndex: targetRow };
+
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+// ── Presets สำหรับอัปเดต คำอธิบายสินค้า และ หมวดหมู่ อัตโนมัติในชีต StockItems ──
+const STOCK_ITEM_PRESETS = {
+  'PKB19-030052': { desc: 'กล่องลูกฟูกฝาชน Size30x52x20 cm 5ชั้น (NO.19)', category: '1. กล่องฝาชนลูกฟูก' },
+  'PKB20-025042': { desc: 'กล่องลูกฟูกฝาชน Size25x42x15 cm 5ชั้น (NO.20)', category: '1. กล่องฝาชนลูกฟูก' },
+  'PKB21-020032': { desc: 'กล่องลูกฟูกฝาชน Size20x32x15 cm 3ชั้น (NO.21)', category: '1. กล่องฝาชนลูกฟูก' },
+  'PKB22-056305': { desc: 'กล่องลูกฟูกแบบห่อ Size56x315 cm 3ชั้น (NO.22)', category: '1. กล่องฝาชนลูกฟูก' },
+  'PKB23-044305': { desc: 'กล่องลูกฟูกแบบห่อ Size44x315 cm 3ชั้น (NO.23)', category: '1. กล่องฝาชนลูกฟูก' },
+  'PKB24-026305': { desc: 'กล่องลูกฟูกแบบห่อ Size26x315 cm 3ชั้น (NO.24)', category: '1. กล่องฝาชนลูกฟูก' },
+
+  'PKM02-015850': { desc: 'สายรัดพลาสติกแพ็คสินค้า สีดำ กว้าง15 mm. x ยาว 850 M.', category: '2. วัสดุที่ใช้ในการแปะ , ยึด' },
+  'PKM02-020100': { desc: 'เทปใส 2" ยาว 100 หลา(45mic)', category: '2. วัสดุที่ใช้ในการแปะ , ยึด' },
+  'PKM03-050300': { desc: 'ฟิลม์ยืด กว้าง50cm X ยาว300 M (15mic)', category: '2. วัสดุที่ใช้ในการแปะ , ยึด' },
+
+  'PKP04-055065': { desc: 'ถุงซิบ Size 55x65x0.15mm', category: '3. ถุงซิป & ถุงขยะ' },
+  'PKP04-080120': { desc: 'ถุงซิบ Size 80x120x0.15mm', category: '3. ถุงซิป & ถุงขยะ' },
+  'PKP04-120170': { desc: 'ถุงซิบ Size 120x170x0.15mm', category: '3. ถุงซิป & ถุงขยะ' },
+  'PKP04-160250': { desc: 'ถุงซิบ Size 160x250x0.15mm', category: '3. ถุงซิป & ถุงขยะ' },
+  'PKP04-250380': { desc: 'ถุงซิบ Size 250x380x0.15mm', category: '3. ถุงซิป & ถุงขยะ' },
+  'PKP04-330510': { desc: 'ถุงซิบ Size 330x510x0.20mm', category: '3. ถุงซิป & ถุงขยะ' },
+  'PKP05-091114': { desc: 'ถุงดำ Size 36 x 45 cm.', category: '3. ถุงซิป & ถุงขยะ' },
+
+  'PKP0302': { desc: 'ถุงหลอด PP Size 2"xหนา0.12 mm (สกีน APH สีทอง)', category: '4. ถุงหลอด(สกีน APH สีทอง)' },
+  'PKP0303': { desc: 'ถุงหลอด PP Size 3"xหนา0.12 mm (สกีน APH สีทอง)', category: '4. ถุงหลอด(สกีน APH สีทอง)' },
+  'PKP0304': { desc: 'ถุงหลอด PP Size 4"xหนา0.12 mm (สกีน APH สีทอง)', category: '4. ถุงหลอด(สกีน APH สีทอง)' },
+  'PKP0306': { desc: 'ถุงหลอด PP Size 6"xหนา0.12 mm (สกีน APH สีทอง)', category: '4. ถุงหลอด(สกีน APH สีทอง)' },
+  'PKP0308': { desc: 'ถุงหลอด PP Size 8"xหนา0.12 mm (สกีน APH สีทอง)', category: '4. ถุงหลอด(สกีน APH สีทอง)' },
+
+  'PKP0203': { desc: 'ถุงหลอด PP Size 3"xหนา0.12 mm (สกีน Futuerสีแดง)', category: '5. ถุงหลอด(สกีน Futuerสีแดง)' },
+  'PKP0204': { desc: 'ถุงหลอด PP Size 4"xหนา0.12 mm (สกีน Futuerสีแดง)', category: '5. ถุงหลอด(สกีน Futuerสีแดง)' },
+  'PKP0206': { desc: 'ถุงหลอด PP Size 6"xหนา0.12 mm (สกีน Futuerสีแดง)', category: '5. ถุงหลอด(สกีน Futuerสีแดง)' },
+  'PKP0208': { desc: 'ถุงหลอด PP Size 8"xหนา0.12 mm (สกีน Futuerสีแดง)', category: '5. ถุงหลอด(สกีน Futuerสีแดง)' }
+};
+
+// ============================================================
+// getStockData — อ่านชีต StockItems, Stock
+//
+// ⚠️ [COL-SKITEM] โครงสร้างชีต StockItems (7 คอลัมน์):
+//   Col A (index 0) = ชื่อกล่อง/รหัสกล่อง
+//   Col B (index 1) = คำอธิบายสินค้า/ชื่อสินค้า
+//   Col C (index 2) = เกณฑ์เขียว
+//   Col D (index 3) = เกณฑ์เหลือง
+//   Col E (index 4) = หน่วย
+//   Col F (index 5) = URL รูปภาพ
+//   Col G (index 6) = หมวดสินค้า
+// ============================================================
+function getStockData() {
+  const ss = SpreadsheetApp.openById('111gm0jrqvqeVO7p1jmWAjvQKqQ2XekEETUaUDJPFs-A');
+
+  // ── อ่าน/เตรียม StockItems ──
+  const threshMap = {};
+  let refSheet = ss.getSheetByName('StockItems');
+  if (!refSheet) {
+    refSheet = ss.insertSheet('StockItems');
+    refSheet.getRange(1, 1, 1, 7).setValues([[
+      'รหัสกล่อง', 'คำอธิบาย', 'เกณฑ์เขียว', 'เกณฑ์เหลือง', 'หน่วย', 'URL รูปภาพ', 'หมวด'
+    ]]);
+    refSheet.getRange(1, 1, 1, 7).setFontWeight('bold').setBackground('#f2f2f2');
+    refSheet.setFrozenRows(1);
+  }
+
+  // ตรวจสอบและตั้งชื่อ Header Col G เป็น "หมวด" ถ้าว่างอยู่
+  if (refSheet.getLastColumn() < 7 || String(refSheet.getRange(1, 7).getValue() || '').trim() === '') {
+    refSheet.getRange(1, 7).setValue('หมวด').setFontWeight('bold').setBackground('#f2f2f2');
+  }
+
+  if (refSheet.getLastRow() >= 2) {
+    const refRows = refSheet.getRange(2, 1, refSheet.getLastRow() - 1, 7).getValues();
+    refRows.forEach((r, i) => {
+      const name = String(r[0] || '').trim();
+      if (!name) return;
+      
+      let desc = String(r[1] || '').trim();
+      let category = String(r[6] || '').trim();
+      const preset = STOCK_ITEM_PRESETS[name];
+
+      // เติม desc หรือ category อัตโนมัติหากยังว่างอยู่
+      if (preset) {
+        if (!desc) {
+          desc = preset.desc;
+          refSheet.getRange(i + 2, 2).setValue(desc);
+        }
+        if (!category) {
+          category = preset.category;
+          refSheet.getRange(i + 2, 7).setValue(category);
+        }
+      }
+
+      threshMap[name] = {
+        desc: desc || (preset ? preset.desc : ''),
+        green: Number(r[2]) || 500,
+        amber: Number(r[3]) || 300,
+        unit: String(r[4] || '').trim(),
+        imageUrl: String(r[5] || '').trim(),
+        category: category || (preset ? preset.category : 'อื่นๆ'),
+      };
+    });
+  }
+
+  // ── สร้างชีต Stock ถ้ายังไม่มี ──
+  let stockSheet = ss.getSheetByName('Stock');
+  if (!stockSheet) {
+    stockSheet = ss.insertSheet('Stock');
+    stockSheet.getRange(1, 1, 1, 5).setValues([[
+      'วันที่นับล่าสุด', 'รหัสกล่อง', 'นับจริงล่าสุด', 'รับ/จ่าย', 'คงเหลือ'
+    ]]);
+    stockSheet.getRange(1, 1, 1, 5).setFontWeight('bold').setBackground('#f2f2f2');
+    stockSheet.setFrozenRows(1);
+  }
+
+  // ── สร้างชีต StockLog ถ้ายังไม่มี ──
+  let logSheet = ss.getSheetByName('StockLog');
+  if (!logSheet) {
+    logSheet = ss.insertSheet('StockLog');
+    logSheet.getRange(1, 1, 1, 5).setValues([[
+      'วันที่', 'รหัสกล่อง', 'นับจริง', 'รับ/จ่าย', 'คงเหลือ'
+    ]]);
+    logSheet.getRange(1, 1, 1, 5).setFontWeight('bold').setBackground('#e8f4f8');
+    logSheet.setFrozenRows(1);
+  }
+
+  // ── อ่าน Stock sheet ──
+  const stockMap = {};
+  if (stockSheet.getLastRow() >= 2) {
+    const stockRows = stockSheet.getRange(2, 1, stockSheet.getLastRow() - 1, 5).getValues();
+    stockRows.forEach((r, i) => {
+      const name = String(r[1] || '').trim();
+      if (!name) return;
+      stockMap[name] = {
+        rowIndex: i + 2,
+        updatedAt: r[0] ? (r[0] instanceof Date
+          ? Utilities.formatDate(r[0], Session.getScriptTimeZone(), 'dd/MM/yyyy')
+          : String(r[0]).trim()) : '',
+        counted: Number(r[2]) || 0,
+        delta: Number(r[3]) || 0,
+        remaining: Number(r[4]) || 0,
+      };
+    });
+  }
+
+  // วน StockItems เป็นตัวตั้ง
+  const stock = [];
+  const boxNames = [];
+
+  Object.keys(threshMap).forEach(name => {
+    boxNames.push(name);
+    const s = stockMap[name] || { rowIndex: null, updatedAt: '', counted: 0, delta: 0, remaining: 0 };
+    const thresh = threshMap[name];
+    stock.push({
+      rowIndex: s.rowIndex,
+      updatedAt: s.updatedAt,
+      name,
+      desc: thresh.desc || '',
+      category: thresh.category || 'อื่นๆ',
+      counted: s.counted,
+      delta: s.delta,
+      remaining: s.remaining,
+      threshGreen: thresh.green,
+      threshAmber: thresh.amber,
+      unit: thresh.unit || '',
+      imageUrl: thresh.imageUrl || '',
+    });
+  });
+
+  return { stock, boxNames };
+}
+
+
+// ============================================================
+// getStockSummary — อ่านชีต StockItems, StockLog
+//
+// ⚠️ [COL-SKITEM] อ่าน StockItems Col A-C เท่านั้น:
+//   r[0] = Col A ชื่อกล่อง
+//   r[1] = Col B เกณฑ์เขียว  ← ⚠️ ตรงนี้ใช้ Col B ไม่ใช่ Col C
+//   r[2] = Col C เกณฑ์เหลือง ← ⚠️ ตรงนี้ใช้ Col C ไม่ใช่ Col D
+//   (ฟังก์ชันนี้อ่านน้อยกว่า getStockData — ข้าม desc/unit/imageUrl)
+//   → ถ้าเพิ่มคอลัมน์ก่อน Col B → index ขยับ ต้องแก้
+//
+// ⚠️ [COL-STOCK] อ่าน StockLog Col A-E:
+//   r[0] = Col A วันที่
+//   r[1] = Col B ชื่อกล่อง
+//   r[2] = Col C นับจริง
+//   r[3] = Col D รับ/จ่าย
+//   r[4] = Col E คงเหลือ
+// ============================================================
+function getStockSummary() {
+  const ss = SpreadsheetApp.openById('111gm0jrqvqeVO7p1jmWAjvQKqQ2XekEETUaUDJPFs-A');
+
+  // ── อ่าน StockItems เกณฑ์สี ──
+  const threshMap = {};
+  const refSheet = ss.getSheetByName('StockItems');
+  if (refSheet && refSheet.getLastRow() >= 2) {
+    // [RANGE-SKITEM] อ่าน 4 คอลัมน์ (A-D) เพื่อให้ถึงคอลัมน์ D
+    const rows = refSheet.getRange(2, 1, refSheet.getLastRow() - 1, 4).getValues();
+    rows.forEach(r => {
+      const name = String(r[0] || '').trim(); // [COL-SKITEM] Col A — ชื่อกล่อง
+      if (!name) return;
+      threshMap[name] = {
+        green: Number(r[2]) || 500, // [COL-SKITEM] Col C — เกณฑ์เขียว (index 2)
+        amber: Number(r[3]) || 300, // [COL-SKITEM] Col D — เกณฑ์เหลือง (index 3)
+      };
+    });
+  }
+
+  // ── อ่าน StockLog ──
+  const stockRows = [];
+  const logSheet = ss.getSheetByName('StockLog');
+  if (logSheet && logSheet.getLastRow() >= 2) {
+    // [RANGE-STOCK] อ่าน 5 คอลัมน์ (A-E) — ถ้าเพิ่ม → เปลี่ยน 5
+    const rows = logSheet.getRange(2, 1, logSheet.getLastRow() - 1, 5).getValues();
+    rows.forEach(r => {
+      const name = String(r[1] || '').trim(); // [COL-STOCK] Col B (index 1) — ชื่อกล่อง
+      if (!name) return;
+      const dateRaw = r[0]; // [COL-STOCK] Col A (index 0) — วันที่
+      const dateStr = dateRaw instanceof Date
+        ? Utilities.formatDate(dateRaw, Session.getScriptTimeZone(), 'dd/MM/yyyy')
+        : String(dateRaw || '').trim();
+      if (!dateStr) return;
+      stockRows.push({
+        date: dateStr,
+        name,
+        counted: Number(r[2]) || 0, // [COL-STOCK] Col C (index 2) — นับจริง
+        delta: Number(r[3]) || 0, // [COL-STOCK] Col D (index 3) — รับ/จ่าย
+        remaining: Number(r[4]) || 0, // [COL-STOCK] Col E (index 4) — คงเหลือ
+      });
+    });
+  }
+
+  const latestMap = {};
+  stockRows.forEach(r => { latestMap[r.name] = r; });
+
+  const allNames = new Set([...Object.keys(threshMap), ...Object.keys(latestMap)]);
+
+  const stock = [...allNames].map(name => {
+    const s = latestMap[name] || { remaining: 0, delta: 0, date: '' };
+    const t = threshMap[name] || { green: 500, amber: 300 };
+    const status = s.remaining < t.amber ? 'red'
+      : s.remaining < t.green ? 'amber'
+        : 'green';
+    return {
+      name,
+      remaining: s.remaining,
+      delta: s.delta,
+      updatedAt: s.date,
+      status,
+      threshGreen: t.green,
+      threshAmber: t.amber,
+    };
+  }).sort((a, b) => a.name.localeCompare(b.name, 'th'));
+
+  const allDates = [...new Set(stockRows.map(r => r.date).filter(Boolean))].sort();
+
+  Logger.log('threshMap size: ' + Object.keys(threshMap).length);
+  Logger.log('stockRows size: ' + stockRows.length);
+  Logger.log('latestMap size: ' + Object.keys(latestMap).length);
+  Logger.log('stock size: ' + stock.length);
+  Logger.log('allDates: ' + JSON.stringify(allDates));
+
+  return { stock, stockRows, allDates };
+}
+
+
+// ============================================================
+// addStockItem — เขียนชีต StockItems
+//
+// ⚠️ [COL-SKITEM] เขียนแต่ละ Col แยกกัน:
+//   Col A (1) = ชื่อกล่อง
+//   Col C (3) = เกณฑ์เขียว   ← ⚠️ ข้าม Col B (desc) ไว้ให้ว่าง
+//   Col D (4) = เกณฑ์เหลือง
+//   Col E (5) = หน่วย (ถ้ามี)
+//   Col F (6) = imageUrl → เขียนโดย saveBoxImageUrl() แยกต่างหาก
+//   → ถ้าเพิ่มคอลัมน์ใหม่ → เพิ่ม getRange(newRow, X).setValue(val)
+// ============================================================
+function addStockItem(payload) {
+  const name = payload.name || payload;
+  const green = payload.green || 500;
+  const amber = payload.amber || 300;
+  const unit = payload.unit || '';
+
+  const ss = SpreadsheetApp.openById('111gm0jrqvqeVO7p1jmWAjvQKqQ2XekEETUaUDJPFs-A');
+  const sheet = ss.getSheetByName('StockItems');
+  if (!sheet) return { error: 'NO_SHEET' };
+
+  const lastRow = sheet.getLastRow();
+  if (lastRow >= 2) {
+    const names = sheet.getRange(2, 1, lastRow - 1, 1).getValues(); // [COL-SKITEM] Col A — ชื่อกล่อง
+    if (names.some(r => String(r[0]).trim() === String(name).trim()))
+      return { error: 'DUPLICATE' };
+  }
+
+  const newRow = lastRow + 1;
+  sheet.getRange(newRow, 1).setValue(String(name).trim()); // [COL-SKITEM] Col A (1) — ชื่อกล่อง
+  sheet.getRange(newRow, 3).setValue(Number(green) || 500); // [COL-SKITEM] Col C (3) — เกณฑ์เขียว
+  sheet.getRange(newRow, 4).setValue(Number(amber) || 300); // [COL-SKITEM] Col D (4) — เกณฑ์เหลือง
+  if (unit) sheet.getRange(newRow, 5).setValue(unit);       // [COL-SKITEM] Col E (5) — หน่วย
+
+  return { success: true, row: newRow };
+}
+
+
+// ============================================================
+// uploadBoxImage — อัปโหลดรูปกล่องไป Drive (ไม่มีการเขียน Sheet โดยตรง)
+// ============================================================
+const BOX_IMAGE_FOLDER_ID = '1CtoUa0PUaLRAFR6ogFeiAp1g7a_g7zZE';
+
+function uploadBoxImage(payload) {
+  const { boxName, base64Data, mimeType } = payload;
+  try {
+    const folder = DriveApp.getFolderById(BOX_IMAGE_FOLDER_ID);
+    const existing = folder.getFilesByName(boxName + '.jpg');
+    while (existing.hasNext()) existing.next().setTrashed(true);
+
+    const blob = Utilities.newBlob(
+      Utilities.base64Decode(base64Data),
+      mimeType || 'image/jpeg',
+      boxName + '.jpg'
+    );
+    const file = folder.createFile(blob);
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    const fileId = file.getId();
+    const url = 'https://lh3.googleusercontent.com/d/' + fileId;
+
+    return { success: true, fileId, url };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+
+// ============================================================
+// saveBoxImageUrl — เขียน Col F (6) ชีต StockItems
+//
+// ⚠️ [COL-SKITEM] ถ้าย้าย Col F (imageUrl) ไปที่อื่น:
+//   getRange(2, 1, ..., 1)  → อ่าน Col A หาชื่อกล่อง (ไม่ต้องแก้)
+//   getRange(targetRow, 6)  → เปลี่ยน 6 เป็นหมายเลขคอลัมน์ใหม่
+// ============================================================
+function saveBoxImageUrl(payload) {
+  const { boxName, imageUrl } = payload;
+  const ss = SpreadsheetApp.openById('111gm0jrqvqeVO7p1jmWAjvQKqQ2XekEETUaUDJPFs-A');
+  const sheet = ss.getSheetByName('StockItems');
+  if (!sheet) return { error: 'NO_SHEET' };
+
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return { error: 'EMPTY' };
+
+  const names = sheet.getRange(2, 1, lastRow - 1, 1).getValues(); // [COL-SKITEM] Col A — ชื่อกล่อง
+  let targetRow = -1;
+  names.forEach((r, i) => {
+    if (String(r[0]).trim() === boxName.trim()) targetRow = i + 2;
+  });
+
+  if (targetRow < 0) return { error: 'NOT_FOUND' };
+
+  sheet.getRange(targetRow, 6).setValue(imageUrl); // [COL-SKITEM] Col F (6) — URL รูปภาพ
+
+  return { success: true };
+}
+
+
+// ============================================================
+// getStockReport — อ่านชีต Stock และ StockLog
+//
+// ⚠️ [COL-STOCK] ถ้าเลื่อน/เพิ่มคอลัมน์ในชีต Stock → แก้ index ด้านล่าง:
+//   r[0] = Col A วันที่
+//   r[1] = Col B รหัสกล่อง
+//   r[2] = Col C นับจริง
+//   r[3] = Col D รับ/จ่าย
+//   r[4] = Col E คงเหลือ
+// ============================================================
+function getStockReport() {
+  const ss = SpreadsheetApp.openById('111gm0jrqvqeVO7p1jmWAjvQKqQ2XekEETUaUDJPFs-A');
+  
+  // 1. อ่านเกณฑ์ และ master items (StockItems) สำหรับจุดสั่งซื้อ
+  const threshMap = {};
+  const masterNames = [];
+  const refSheet = ss.getSheetByName('StockItems');
+  if (refSheet && refSheet.getLastRow() >= 2) {
+    const refs = refSheet.getRange(2, 1, refSheet.getLastRow() - 1, 7).getValues();
+    refs.forEach(r => {
+      const name = String(r[0] || '').trim();
+      if (name) {
+        masterNames.push(name);
+        const preset = STOCK_ITEM_PRESETS[name];
+        threshMap[name] = {
+          desc: String(r[1] || '').trim() || (preset ? preset.desc : ''),
+          green: Number(r[2]) || 500,
+          amber: Number(r[3]) || 300,
+          unit: String(r[4] || '').trim() || (preset ? preset.unit : 'ชิ้น'),
+          category: String(r[6] || '').trim() || (preset ? preset.category : 'อื่นๆ')
+        };
+      }
+    });
+  }
+
+  // 2. อ่านข้อมูลล่าสุด (Stock)
+  const stockSheet = ss.getSheetByName('Stock');
+  const stockMap = {};
+  if (stockSheet && stockSheet.getLastRow() >= 2) {
+    const raw = stockSheet.getRange(2, 1, stockSheet.getLastRow() - 1, 5).getValues();
+    raw.forEach(r => {
+      const name = String(r[1] || '').trim();
+      if (!name) return;
+      const dateRaw = r[0];
+      let dateStr = '';
+      if (dateRaw instanceof Date && !isNaN(dateRaw)) {
+        dateStr = `${String(dateRaw.getDate()).padStart(2, '0')}/${String(dateRaw.getMonth() + 1).padStart(2, '0')}/${dateRaw.getFullYear()}`;
+      } else {
+        dateStr = String(dateRaw || '').trim();
+      }
+      stockMap[name] = {
+        date: dateStr,
+        name,
+        counted: Number(r[2]) || 0,
+        delta: Number(r[3]) || 0,
+        remaining: Number(r[4]) || 0,
+      };
+    });
+  }
+
+  // รวมรายการทั้งหมดจาก StockItems และ Stock
+  const itemNames = new Set([...masterNames, ...Object.keys(stockMap)]);
+  const currentRows = Array.from(itemNames).map(name => {
+    const t = threshMap[name] || {};
+    const s = stockMap[name] || {};
+    return {
+      date: s.date || '',
+      name: name,
+      desc: t.desc || '',
+      category: t.category || 'อื่นๆ',
+      unit: t.unit || 'ชิ้น',
+      counted: s.counted || 0,
+      delta: s.delta || 0,
+      remaining: s.remaining || 0
+    };
+  });
+
+  // 3. อ่านประวัติการเคลื่อนไหว (StockLog) เพื่อหาค่าเฉลี่ยและ Max Day
+  const logSheet = ss.getSheetByName('StockLog');
+  let logRows = [];
+  if (logSheet && logSheet.getLastRow() >= 2) {
+    const rawLogs = logSheet.getRange(2, 1, logSheet.getLastRow() - 1, 5).getValues();
+    rawLogs.forEach(r => {
+      const name = String(r[1] || '').trim();
+      if (!name) return;
+      const dateRaw = r[0];
+      let dateStr = '';
+      if (dateRaw instanceof Date && !isNaN(dateRaw)) {
+        dateStr = `${String(dateRaw.getDate()).padStart(2, '0')}/${String(dateRaw.getMonth() + 1).padStart(2, '0')}/${dateRaw.getFullYear()}`;
+      } else {
+        dateStr = String(dateRaw || '').trim();
+      }
+      logRows.push({
+        date: dateStr,
+        name,
+        delta: Number(r[3]) || 0, // ค่าการใช้ (ติดลบคือเบิกออก)
+      });
+    });
+  }
+
+  return { rows: currentRows, logs: logRows, thresh: threshMap };
+}
+
+
+// ============================================================
+// debug helpers
+// ============================================================
+function debugSheetNames() {
+  const ss = SpreadsheetApp.openById('111gm0jrqvqeVO7p1jmWAjvQKqQ2XekEETUaUDJPFs-A');
+  const sheets = ss.getSheets();
+  sheets.forEach(s => Logger.log(s.getName()));
+}
+
+// ============================================================
+// LINE Messaging API Configuration & Functions (Broadcast Mode)
+// ============================================================
+const LINE_CHANNEL_ACCESS_TOKEN = 'prq8PvQ1mtQja5cMO5Qcu0VJ9mZHHjZTieq38Hg7sVuq5FpwDINpnlOyqTBJRI+kS/OIgZUuWJzu51rK2MR4LkteIEmG+EswBa5BC7Od9wciLgPtKxWm7E2eYqUOc5UbN9LsJsZc/3dh5XpkLQh9lwdB04t89/1O/w1cDnyilFU=';
+
+function sendLineMessage(text) {
+  if (!LINE_CHANNEL_ACCESS_TOKEN || !text) return null;
+  // ใช้ Broadcast API เพื่อส่งหาทุกคนที่แอด LINE OA ทันที
+  const url = 'https://api.line.me/v2/bot/message/broadcast';
+  const options = {
+    method: 'post',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + LINE_CHANNEL_ACCESS_TOKEN
+    },
+    payload: JSON.stringify({
+      messages: [{ type: 'text', text: text }]
+    }),
+    muteHttpExceptions: true
+  };
+  try {
+    const res = UrlFetchApp.fetch(url, options);
+    Logger.log('LINE Broadcast Response: ' + res.getContentText());
+    return JSON.parse(res.getContentText());
+  } catch (e) {
+    Logger.log('LINE Broadcast Error: ' + e.message);
+    return { error: e.message };
+  }
+}
+
+function testSendLine() {
+  const now = new Date();
+  const timeStr = now.toLocaleDateString('th-TH') + ' ' + now.toLocaleTimeString('th-TH', {hour:'2-digit', minute:'2-digit'});
+  const msg = `🔔 [ทดสอบ Broadcast LINE สำเร็จ!]\n`
+            + `📅 เวลาทดสอบ: ${timeStr}\n`
+            + `🏢 ระบบ: Pack Station Pro\n`
+            + `สถานะ: การเชื่อมต่อ Broadcast สมบูรณ์ สมาชิกทุกคนที่แอด LINE OA จะได้รับข้อความนี้ครับ`;
+  const result = sendLineMessage(msg);
+  Logger.log('Test result: ' + JSON.stringify(result));
+  return result;
+}
+
+// ============================================================
+// saveBatchStockData — บันทึกสต็อกหลายรายการในคราวเดียว + แจ้งเตือน LINE
+// ============================================================
+function saveBatchStockData(itemsList) {
+  if (!Array.isArray(itemsList) || itemsList.length === 0) return { error: 'EMPTY_PAYLOAD' };
+
+  const ss = SpreadsheetApp.openById('111gm0jrqvqeVO7p1jmWAjvQKqQ2XekEETUaUDJPFs-A');
+  const stockSheet = ss.getSheetByName('Stock');
+  const logSheet = ss.getSheetByName('StockLog');
+  const itemsSheet = ss.getSheetByName('StockItems');
+  if (!stockSheet || !logSheet) return { error: 'NO_SHEET' };
+
+  // อ่านข้อมูล Master รายการสินค้าและเกณฑ์
+  const threshMap = {};
+  if (itemsSheet && itemsSheet.getLastRow() >= 2) {
+    const refRows = itemsSheet.getRange(2, 1, itemsSheet.getLastRow() - 1, 7).getValues();
+    refRows.forEach(r => {
+      const name = String(r[0] || '').trim();
+      if (name) {
+        threshMap[name] = {
+          desc: String(r[1] || '').trim(),
+          green: Number(r[2]) || 500,
+          amber: Number(r[3]) || 300,
+          unit: String(r[4] || '').trim(),
+          category: String(r[6] || '').trim() || 'อื่นๆ'
+        };
+      }
+    });
+  }
+
+  const lock = LockService.getScriptLock();
+  try { lock.waitLock(15000); } catch (e) { return { error: 'LOCK_TIMEOUT' }; }
+
+  const results = [];
+  const deliveredItems = [];
+  const redItems = [];
+  const amberItems = [];
+  let timeStampStr = '';
+
+  try {
+    const lastStockRow = stockSheet.getLastRow();
+    const stockRowMap = {};
+    if (lastStockRow >= 2) {
+      const stockNames = stockSheet.getRange(2, 2, lastStockRow - 1, 1).getValues();
+      stockNames.forEach((r, idx) => {
+        const name = String(r[0] || '').trim();
+        if (name) stockRowMap[name] = idx + 2;
+      });
+    }
+
+    itemsList.forEach(item => {
+      const { boxName, counted, dateStr } = item;
+      if (!boxName) return;
+
+      timeStampStr = dateStr || timeStampStr;
+      let targetRow = item.rowIndex || stockRowMap[boxName];
+
+      if (!targetRow) {
+        targetRow = stockSheet.getLastRow() + 1;
+        stockSheet.getRange(targetRow, 2).setValue(boxName);
+        stockRowMap[boxName] = targetRow;
+      }
+
+      const prevRemaining = Number(stockSheet.getRange(targetRow, 5).getValue()) || 0;
+      const delta = counted - prevRemaining;
+      const remaining = counted;
+      const t = threshMap[boxName] || { desc: boxName, green: 500, amber: 300, unit: 'ชิ้น' };
+      const descText = t.desc || boxName;
+      const unitText = t.unit || 'ชิ้น';
+
+      // ── เขียนลงชีต Stock ──
+      stockSheet.getRange(targetRow, 1, 1, 5).setValues([[
+        dateStr, boxName, counted, delta, remaining
+      ]]);
+      stockSheet.getRange(targetRow, 1).setNumberFormat('@');
+
+      // ── เขียนลงชีต StockLog ──
+      const newLogRow = logSheet.getLastRow() + 1;
+      logSheet.getRange(newLogRow, 1, 1, 5).setValues([[
+        dateStr, boxName, counted, delta, remaining
+      ]]);
+      logSheet.getRange(newLogRow, 1).setNumberFormat('@');
+      const bgColor = (newLogRow % 2 === 0) ? '#f9fafb' : '#ffffff';
+      logSheet.getRange(newLogRow, 1, 1, 5).setBackground(bgColor);
+
+      results.push({ boxName, remaining, delta, rowIndex: targetRow });
+
+      // จำแนกหมวดหมู่สำหรับการแจ้งเตือน LINE
+      if (delta > 0) {
+        deliveredItems.push({ name: boxName, desc: descText, delta, remaining, unit: unitText });
+      }
+
+      if (remaining < t.amber) {
+        redItems.push({ name: boxName, desc: descText, remaining, amber: t.amber, green: t.green, unit: unitText });
+      } else if (remaining < t.green) {
+        amberItems.push({ name: boxName, desc: descText, remaining, green: t.green, unit: unitText });
+      }
+    });
+
+    // ── สร้างข้อความแจ้งเตือน LINE ──
+    const now = new Date();
+    const timeDisplay = timeStampStr || (now.toLocaleDateString('th-TH') + ' ' + now.toLocaleTimeString('th-TH', {hour:'2-digit', minute:'2-digit'}));
+
+    let msg = `📦 [บันทึกสต็อกพัสดุสำเร็จ]\n`;
+    msg += `📅 วันที่: ${timeDisplay}\n`;
+    msg += `📊 บันทึกนับสต๊อกรวม: ${itemsList.length} SKU\n`;
+    msg += `=======================\n`;
+
+    let hasAlert = false;
+
+    if (deliveredItems.length > 0) {
+      hasAlert = true;
+      msg += `\n🚚 [รับสินค้าเข้า / ซัพพลายเออร์มาส่ง]:\n`;
+      deliveredItems.forEach((item, i) => {
+        msg += `${i + 1}. [${item.name}] ${item.desc}\n   - รับเข้า: +${item.delta.toLocaleString()} ${item.unit} (คงเหลือใหม่: ${item.remaining.toLocaleString()} ${item.unit})\n`;
+      });
+    }
+
+    if (redItems.length > 0) {
+      hasAlert = true;
+      msg += `\n🔴 [รายการต้องสั่งด่วน (RED)]:\n`;
+      redItems.forEach((item, i) => {
+        const suggest = Math.max(0, item.green - item.remaining);
+        msg += `${i + 1}. [${item.name}] ${item.desc}\n   - คงเหลือ: ${item.remaining.toLocaleString()} ${item.unit} (แนะนำสั่งเพิ่ม: ~${suggest.toLocaleString()} ${item.unit})\n`;
+      });
+    }
+
+    if (amberItems.length > 0) {
+      hasAlert = true;
+      msg += `\n🟡 [รายการใกล้หมด (AMBER)]:\n`;
+      amberItems.forEach((item, i) => {
+        const suggest = Math.max(0, item.green - item.remaining);
+        msg += `${i + 1}. [${item.name}] ${item.desc}\n   - คงเหลือ: ${item.remaining.toLocaleString()} ${item.unit} (แนะนำสั่งเพิ่ม: ~${suggest.toLocaleString()} ${item.unit})\n`;
+      });
+    }
+
+    if (!hasAlert) {
+      msg += `\n✅ รายการที่นับทั้งหมดอยู่ในเกณฑ์ปกติ`;
+    }
+
+    msg += `\n=======================\nPack Station Pro`;
+
+    // ส่งข้อความเข้า LINE
+    sendLineMessage(msg);
+
+    return { success: true, count: results.length, results };
+
+  } catch (err) {
+    return { error: err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+// ============================================================
+// getProductCatalog — อ่านข้อมูลสินค้าและตำแหน่งวางจากแท็บ "รหัสสินค้า"
+// อ้างอิงทุกคอลัมน์แบบไดนามิกจากแถวหัวตาราง (Row 1)
+// ============================================================
+const PRODUCT_SHEET_ID = '1Z7oAImwBQqsn1IQSPTwWUB8shgzWaJaIHO2Nyfmpy8g';
+const PRODUCT_TAB_NAME = 'รหัสสินค้า';
+const PRODUCT_TAB_GID  = 1468163164;
+
+function getProductCatalog() {
+  try {
+    let ss;
+    try {
+      ss = SpreadsheetApp.openById(PRODUCT_SHEET_ID);
+    } catch (e) {
+      ss = SpreadsheetApp.getActiveSpreadsheet();
+    }
+    if (!ss) return { headers: [], rows: [], error: 'ไม่สามารถเปิดไฟล์ Google Sheet ได้' };
+
+    let sheet = ss.getSheetByName(PRODUCT_TAB_NAME);
+    if (!sheet) {
+      sheet = ss.getSheets().find(s => s.getSheetId() === PRODUCT_TAB_GID) || null;
+    }
+    if (!sheet || sheet.getLastRow() < 2) {
+      return { headers: [], rows: [], error: 'ไม่พบข้อมูลในแท็บ ' + PRODUCT_TAB_NAME };
+    }
+
+    const raw = sheet.getDataRange().getDisplayValues();
+    const rawHeaders = raw[0] || [];
+
+    // เก็บเฉพาะคอลัมน์ที่มีหัวตาราง (ไม่ว่าง)
+    const activeCols = [];
+    const headers = [];
+    for (let c = 0; c < rawHeaders.length; c++) {
+      const h = String(rawHeaders[c] || '').trim();
+      if (h) {
+        activeCols.push(c);
+        headers.push(h);
+      }
+    }
+
+    const rows = [];
+    for (let r = 1; r < raw.length; r++) {
+      const src = raw[r];
+      const item = [];
+      let hasData = false;
+      for (let k = 0; k < activeCols.length; k++) {
+        const val = String(src[activeCols[k]] || '').trim();
+        if (val) hasData = true;
+        item.push(val);
+      }
+      if (hasData) rows.push(item);
+    }
+
+    return { headers, rows, total: rows.length };
+  } catch (e) {
+    return { headers: [], rows: [], error: 'โหลดข้อมูลไม่สำเร็จ: ' + e.message };
+  }
+}

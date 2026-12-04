@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --white: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --sub: #64748b;
+      --red: #e63946;
+      --red-dark: #c1121f;
+      --red-deeper: #8b0000;
+      --red-light: #fff0f1;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --font: 'Sarabun', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 240px; }
+    
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes gradShift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+    @keyframes zoomIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+
+    .topbar {
+      background: linear-gradient(-45deg, #6b0000, #8b0000, #c1121f, #e63946);
+      background-size: 300% 300%;
+      animation: gradShift 8s ease infinite;
+      position: sticky; top: 0; z-index: 100; height: 60px;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+    }
+    .tb-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.1rem; color: #fff; }
+    .back-btn { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); border-radius: 8px; padding: 6px 12px; font-family: var(--font); font-weight: 700; font-size: 0.85rem; color: #fff; cursor: pointer; transition: all 0.2s; }
+    .back-btn:active { background: rgba(255,255,255,0.3); transform: scale(0.95); }
+
+    /* แถบหมวดหมู่สินค้า */
+    .cat-bar { display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px; background: var(--white); border-bottom: 1px solid var(--border); margin-bottom: 14px; position: sticky; top: 125px; z-index: 98; scrollbar-width: none; }
+    .cat-bar::-webkit-scrollbar { display: none; }
+    .cat-btn { padding: 8px 14px; border: 1.5px solid var(--border); border-radius: 20px; background: var(--bg); color: var(--sub); font-family: var(--font); font-size: 0.82rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.2s; flex-shrink: 0; }
+    .cat-btn.active { background: var(--red); color: #fff; border-color: var(--red-dark); box-shadow: 0 2px 8px rgba(230,57,70,0.3); }
+
+    .cat-group-title { font-size: 0.95rem; font-weight: 800; color: var(--red-deeper); padding: 10px 14px; background: #fff5f5; border-left: 4px solid var(--red); border-radius: 8px; margin: 10px 0 4px; display: flex; align-items: center; gap: 8px; }
+
+    .search-wrap { padding: 14px 16px; background: var(--white); border-bottom: 1px solid var(--border); display: flex; gap: 10px; align-items: center; position: sticky; top: 60px; z-index: 99; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
+    .search-input { flex: 1; padding: 12px 16px 12px 40px; border: 1.5px solid var(--border); border-radius: 12px; font-family: var(--font); font-size: 0.95rem; outline: none; background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="%2394a3b8" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>') no-repeat 14px center; background-size: 16px; background-color: var(--bg); transition: all 0.2s; }
+    .search-input:focus { border-color: var(--red); background-color: var(--white); }
+    .clear-btn { background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: 0.85rem; font-weight: 700; color: var(--sub); cursor: pointer; white-space: nowrap; transition: transform 0.1s; }
+    .clear-btn:active { transform: scale(0.95); }
+
+    .list-wrap { padding: 0 16px 20px; display: flex; flex-direction: column; gap: 10px; }
+    .item-card { background: var(--white); border-radius: 14px; border: 1.5px solid var(--border); padding: 14px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); transition: all 0.2s; cursor: pointer; }
+    .item-card:active { transform: scale(0.98); }
+    .item-card.has-pend { border-color: var(--red); background: var(--red-light); }
+    .item-card.active-input { border-color: var(--red); box-shadow: 0 0 0 3px rgba(230,57,70,0.15); transform: scale(1.02); z-index: 10; }
+    
+    .item-head { display: flex; justify-content: space-between; align-items: flex-start; }
+    .item-info { display: flex; gap: 12px; align-items: flex-start; flex: 1; }
+    
+    /* สไตล์รูปภาพขนาดเล็กและการแตะเพื่อดู */
+    .item-img-wrap { position: relative; width: 56px; height: 56px; flex-shrink: 0; }
+    .item-img { width: 100%; height: 100%; border-radius: 10px; object-fit: cover; border: 1px solid var(--border); background: var(--bg); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: var(--sub); cursor: zoom-in; }
+    .item-img-zoom-hint { position: absolute; bottom: 2px; right: 2px; background: rgba(0,0,0,0.6); color: #fff; font-size: 0.55rem; padding: 2px 4px; border-radius: 4px; pointer-events: none; }
+    
+    .item-details { display: flex; flex-direction: column; gap: 3px; flex: 1; margin-left: 4px; }
+    .item-code { font-weight: 800; font-size: 0.98rem; color: var(--red-dark); background: #fef2f2; padding: 2px 8px; border-radius: 6px; display: inline-block; width: fit-content; border: 1px solid rgba(220,38,38,0.15); }
+    .item-name { font-weight: 700; font-size: 0.92rem; color: var(--text); line-height: 1.35; margin-top: 2px; }
+    .item-cat-badge { font-size: 0.7rem; color: var(--sub); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+    .item-status { font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; white-space: nowrap; flex-shrink: 0; }
+    .s-green { background: #dcfce7; color: #166534; }
+    .s-amber { background: #fef3c7; color: #92400e; }
+    .s-red { background: #fee2e2; color: #991b1b; }
+    .item-meta { font-size: 0.78rem; color: var(--sub); display: flex; gap: 14px; margin-top: 4px; font-weight: 600; }
+    
+    .item-input-row { display: flex; align-items: center; gap: 10px; }
+    .inp-qty { flex: 1; height: 46px; border: 1.5px solid var(--border); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-family: var(--font); font-size: 1.35rem; font-weight: 900; color: var(--text); background: #fff; }
+    .item-card.has-pend .inp-qty { color: var(--red-dark); font-size: 1.5rem; }
+    .inp-qty:empty::before { content: attr(data-placeholder); color: #cbd5e1; font-weight: 500; font-size: 1.1rem; }
+
+    /* ป็อปอัพขยายรูปภาพ (Image Modal) */
+    .img-modal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.85); z-index: 10000; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(5px); }
+    .img-modal.show { display: flex; }
+    .img-modal-content { position: relative; max-width: 90vw; max-height: 80vh; background: #fff; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5); animation: zoomIn 0.2s ease-out; }
+    .img-modal-pic { width: 100%; max-height: 65vh; object-fit: contain; background: #0f172a; }
+    .img-modal-footer { padding: 12px 16px; background: #fff; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .img-modal-title { font-weight: 800; font-size: 0.95rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .img-modal-close { background: #f1f5f9; border: none; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; color: var(--sub); cursor: pointer; flex-shrink: 0; }
+    .img-modal-close:active { background: #e2e8f0; }
+
+    /* ── SMART WAREHOUSE CALCULATOR NUMPAD ── */
+    .numpad {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.15);
+      padding: 8px 8px calc(12px + env(safe-area-inset-bottom, 8px));
+      z-index: 200;
+      transform: translateY(100%);
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+    .numpad.show { transform: translateY(0); }
+
+    .np-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 4px;
+      gap: 8px;
+    }
+    .np-head-left {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .np-badge-item {
+      font-weight: 800;
+      color: var(--red-dark);
+      font-size: 0.9rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .np-desc-hint {
+      font-size: 0.72rem;
+      color: var(--sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 280px;
+    }
+    .np-close-btn {
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
+      padding: 4px 10px;
+      font-family: var(--font);
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--sub);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .np-close-btn:active { background: #e2e8f0; }
+
+    /* Calculator Screen */
+    .calc-screen {
+      background: #0f172a;
+      border-radius: 12px;
+      padding: 6px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.4);
+    }
+    .calc-formula {
+      font-size: 0.82rem;
+      font-family: 'Consolas', 'Courier New', monospace;
+      color: #94a3b8;
+      min-height: 18px;
+      white-space: nowrap;
+      overflow-x: auto;
+      overflow-y: hidden;
+      text-align: right;
+      letter-spacing: 0.5px;
+    }
+    .calc-result-row {
+      display: flex;
+      justify-content: flex-end;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .calc-result-lbl {
+      font-size: 0.72rem;
+      color: #64748b;
+      font-weight: 700;
+    }
+    .calc-result-val {
+      font-size: 1.4rem;
+      font-weight: 900;
+      color: #38bdf8;
+      font-family: var(--font);
+      line-height: 1.1;
+    }
+    .calc-result-unit {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    /* 5 Column Grid */
+    .np-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+    .np-btn {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      height: 48px;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.08s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .np-btn:active {
+      background: #e2e8f0;
+      transform: scale(0.94);
+    }
+    
+    /* Operators */
+    .np-op {
+      background: #e0f2fe;
+      border-color: #bae6fd;
+      color: #0369a1;
+      font-size: 1.25rem;
+      font-weight: 900;
+    }
+    .np-op:active { background: #bae6fd; }
+
+    .np-del {
+      background: #fee2e2;
+      border-color: #fecaca;
+      color: #b91c1c;
+      font-size: 1.1rem;
+    }
+    .np-del:active { background: #fca5a5; }
+
+    .np-clear {
+      background: #fef3c7;
+      border-color: #fde68a;
+      color: #b45309;
+      font-size: 1.15rem;
+      font-weight: 900;
+    }
+    .np-clear:active { background: #fcd34d; }
+
+    /* Action Next */
+    .np-next {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 800;
+      gap: 4px;
+    }
+    .np-next:active { background: #e2e8f0; }
+
+    /* Preset Lot buttons (+10, +50, +100) */
+    .np-preset {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+    .np-preset:active { background: #dcfce7; }
+
+    /* Save Button */
+    .np-save {
+      background: linear-gradient(135deg, var(--red-dark), var(--red));
+      color: #fff;
+      border-color: var(--red-dark);
+      box-shadow: 0 4px 10px rgba(230,57,70,0.3);
+      font-size: 1.15rem;
+    }
+    .np-save:active { background: var(--red-dark); }
+    .np-save:disabled {
+      background: #cbd5e1;
+      box-shadow: none;
+      border-color: #cbd5e1;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .fab-bar { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); border-top: 1px solid var(--border); padding: 12px 16px; display: flex; gap: 12px; z-index: 150; box-shadow: 0 -4px 12px rgba(0,0,0,0.05); transition: opacity 0.2s; }
+    .fab-bar.hide { opacity: 0; pointer-events: none; }
+    .btn-save-all { flex: 1; height: 50px; background: linear-gradient(135deg, var(--red-dark), var(--red)); color: #fff; border: none; border-radius: 12px; font-family: var(--font); font-size: 1rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; box-shadow: 0 4px 12px rgba(230,57,70,0.25); }
+    .btn-save-all:disabled { background: #94a3b8; box-shadow: none; cursor: not-allowed; opacity: 0.7; }
+    .btn-save-all:not(:disabled):active { transform: scale(0.96); }
+
+    .toast-box { position: fixed; top: 70px; left: 50%; transform: translateX(-50%) translateY(-20px); background: #1e293b; color: #fff; padding: 12px 20px; border-radius: 10px; font-weight: 700; font-size: 0.9rem; z-index: 10001; display: flex; align-items: center; gap: 10px; opacity: 0; pointer-events: none; transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+    .toast-box.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast-box.success { background: #065f46; color: #ecfdf5; }
+    .toast-box.error { background: #991b1b; color: #fef2f2; }
+
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.6); z-index: 9999; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+    .overlay.show { display: flex; }
+    .loading-box { background: #fff; padding: 24px 32px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; gap: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); animation: fadeUp 0.2s ease both; }
+    .spinner { width: 40px; height: 40px; border: 4px solid var(--border); border-top-color: var(--red); border-radius: 50%; animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="tb-brand"><i class="fa-solid fa-boxes-stacked"></i> นับสต็อกประจำวัน</div>
+    <button class="back-btn" onclick="goBack()"><i class="fa-solid fa-arrow-left"></i> กลับ</button>
+  </div>
+
+  <div class="search-wrap">
+    <input type="search" class="search-input" id="searchInp" placeholder="ค้นหารหัส/คำอธิบายสินค้า/หมวด..." oninput="onSearch(this.value)">
+    <button class="clear-btn" onclick="clearAllInputs()" title="ล้างค่าที่กรอกค้างไว้"><i class="fa-solid fa-rotate-left"></i> รีเซ็ต</button>
+  </div>
+
+  <!-- แถบเลือกหมวดสินค้า -->
+  <div class="cat-bar" id="catBar">
+    <button class="cat-btn active" data-cat="all" onclick="selectCat('all')">ทั้งหมด</button>
+  </div>
+
+  <div class="list-wrap" id="listWrap"></div>
+
+  <!-- Modal Pop-up รูปภาพขยาย -->
+  <div class="img-modal" id="imgModal" onclick="closeImageModal()">
+    <div class="img-modal-content" onclick="event.stopPropagation()">
+      <img id="imgModalPic" class="img-modal-pic" src="" alt="ภาพสินค้า">
+      <div class="img-modal-footer">
+        <span class="img-modal-title" id="imgModalTitle">ชื่อสินค้า</span>
+        <button class="img-modal-close" onclick="closeImageModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Smart Calculator Numpad -->
+  <div class="numpad" id="numpad">
+    <div class="np-head">
+      <div class="np-head-left">
+        <span class="np-badge-item" id="npTitle">เลือกรายการเพื่อกรอกตัวเลข</span>
+        <span class="np-desc-hint" id="npDescHint"></span>
+      </div>
+      <button class="np-close-btn" onclick="closeNumpad()"><i class="fa-solid fa-chevron-down"></i> ยุบแป้น</button>
+    </div>
+
+    <!-- จอแสดงผลสูตรคำนวณและยอดรวม -->
+    <div class="calc-screen">
+      <div class="calc-formula" id="calcFormula">แตะตัวเลขเพื่อนับสต็อก</div>
+      <div class="calc-result-row">
+        <span class="calc-result-lbl">ยอดรวม:</span>
+        <span class="calc-result-val" id="calcTotal">0</span>
+        <span class="calc-result-unit" id="calcUnit">ชิ้น</span>
+      </div>
+    </div>
+
+    <!-- แป้นพิมพ์ 5 Columns Grid -->
+    <div class="np-grid">
+      <button class="np-btn" onclick="npNum(7)">7</button>
+      <button class="np-btn" onclick="npNum(8)">8</button>
+      <button class="np-btn" onclick="npNum(9)">9</button>
+      <button class="np-btn np-op np-del" onclick="npDel()" title="ลบตัวเลข"><i class="fa-solid fa-delete-left"></i></button>
+      <button class="np-btn np-op np-clear" onclick="npClearCalc()" title="ล้างสูตร">C</button>
+      
+      <button class="np-btn" onclick="npNum(4)">4</button>
+      <button class="np-btn" onclick="npNum(5)">5</button>
+      <button class="np-btn" onclick="npNum(6)">6</button>
+      <button class="np-btn np-op np-plus" onclick="npOp('+')">+</button>
+      <button class="np-btn np-op np-mul" onclick="npOp('×')">×</button>
+      
+      <button class="np-btn" onclick="npNum(1)">1</button>
+      <button class="np-btn" onclick="npNum(2)">2</button>
+      <button class="np-btn" onclick="npNum(3)">3</button>
+      <button class="np-btn np-op np-minus" onclick="npOp('-')">-</button>
+      <button class="np-btn np-action np-next" onclick="npNext()" title="รายการถัดไป"><i class="fa-solid fa-arrow-right"></i> ถัดไป</button>
+      
+      <button class="np-btn" onclick="npNum(0)">0</button>
+      <button class="np-btn np-preset" onclick="npAddPreset(10)">+10</button>
+      <button class="np-btn np-preset" onclick="npAddPreset(50)">+50</button>
+      <button class="np-btn np-preset" onclick="npAddPreset(100)">+100</button>
+      <button class="np-btn np-save" id="npSaveBtn" onclick="saveAllPending()" disabled title="บันทึกสต็อก">
+        <i class="fa-solid fa-cloud-arrow-up"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="fab-bar" id="fabBar">
+    <button class="btn-save-all" id="btnSave" onclick="saveAllPending()" disabled>
+      <i class="fa-solid fa-cloud-arrow-up"></i> <span id="btnSaveTxt">บันทึกสต็อก (0)</span>
+    </button>
+  </div>
+
+  <div class="toast-box" id="toastBox"></div>
+
+  <div class="overlay" id="loadingOv">
+    <div class="loading-box">
+      <div class="spinner"></div>
+      <div style="font-weight: 800;" id="loadingText">กำลังโหลดข้อมูล...</div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+    let stockList = [], pending = {}, searchQ = '', selectedCat = 'all';
+    let toastTimer = null;
+    let activeIdx = -1;
+    let currentInputStr = '';
+
+    function showToast(msg, type = 'info') {
+      const t = document.getElementById('toastBox');
+      if (!t) return;
+      t.className = 'toast-box ' + type + ' show';
+      const icon = type === 'success' ? '<i class="fa-solid fa-circle-check"></i>' : type === 'error' ? '<i class="fa-solid fa-triangle-exclamation"></i>' : '<i class="fa-solid fa-circle-info"></i>';
+      t.innerHTML = `${icon} <span>${msg}</span>`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { t.classList.remove('show'); }, 3000);
+    }
+
+    function goBack() {
+      google.script.run.withSuccessHandler(u => { 
+        if(u) window.top.location.href = u;
+      }).getScriptUrl();
+    }
+
+    function showLoading(show, text = 'กำลังทำงาน...') {
+      const txt = document.getElementById('loadingText');
+      const ov = document.getElementById('loadingOv');
+      if (txt) txt.textContent = text;
+      if (ov) ov.classList.toggle('show', show);
+    }
+
+    window.onload = () => {
+      showLoading(true, 'กำลังดึงข้อมูลสต็อก...');
+      google.script.run
+        .withSuccessHandler(data => {
+          stockList = (data?.stock || []);
+          showLoading(false);
+          buildCatBar();
+          render();
+        })
+        .withFailureHandler(e => {
+          showLoading(false);
+          showToast('โหลดข้อมูลล้มเหลว: ' + e.message, 'error');
+        })
+        .getStockData();
+    };
+
+    function buildCatBar() {
+      const cats = ['all'];
+      stockList.forEach(s => {
+        const c = s.category || 'อื่นๆ';
+        if (!cats.includes(c)) cats.push(c);
+      });
+
+      const bar = document.getElementById('catBar');
+      if (!bar) return;
+      let html = '';
+      cats.forEach(c => {
+        const lbl = c === 'all' ? 'ทั้งหมด' : c;
+        html += `<button class="cat-btn ${selectedCat === c ? 'active' : ''}" onclick="selectCat('${c.replace(/'/g, "\\'")}')">${lbl}</button>`;
+      });
+      bar.innerHTML = html;
+    }
+
+    function selectCat(cat) {
+      selectedCat = cat;
+      const btns = document.querySelectorAll('.cat-btn');
+      btns.forEach(b => {
+        const txt = b.textContent.trim();
+        const isAll = cat === 'all' && txt === 'ทั้งหมด';
+        const isMatch = txt === cat;
+        b.classList.toggle('active', isAll || isMatch);
+      });
+      closeNumpad();
+      render();
+    }
+
+    function getStatus(s) {
+      const r = Number(s.remaining) || 0;
+      const g = s.threshGreen ?? 500;
+      const a = s.threshAmber ?? 300;
+      if (r < a) return 'red';
+      if (r < g) return 'amber';
+      return 'green';
+    }
+
+    function formatDriveUrl(url) {
+      if (!url) return '';
+      let id = '';
+      const matchD = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (matchD) {
+        id = matchD[1];
+      } else if (url.includes('id=')) {
+        const matchId = url.match(/id=([a-zA-Z0-9_-]+)/);
+        if (matchId) id = matchId[1];
+      }
+      if (id) return 'https://lh3.googleusercontent.com/d/' + id;
+      return url;
+    }
+
+    function openImageModal(e, i) {
+      e.stopPropagation();
+      const s = stockList[i];
+      if (!s) return;
+      const safeUrl = formatDriveUrl(s.imageUrl);
+      const modal = document.getElementById('imgModal');
+      const img = document.getElementById('imgModalPic');
+      const titleEl = document.getElementById('imgModalTitle');
+      if (img) img.src = safeUrl;
+      if (titleEl) titleEl.textContent = s.desc || s.name;
+      if (modal) modal.classList.add('show');
+    }
+
+    function closeImageModal() {
+      const modal = document.getElementById('imgModal');
+      if (modal) modal.classList.remove('show');
+    }
+
+    function render() {
+      const wrap = document.getElementById('listWrap');
+      if (!wrap) return;
+      let html = '';
+
+      // กรองข้อมูล
+      const filtered = stockList.map((s, idx) => ({ ...s, origIdx: idx })).filter(s => {
+        if (selectedCat !== 'all' && (s.category || 'อื่นๆ') !== selectedCat) return false;
+        if (searchQ) {
+          const q = searchQ.toLowerCase();
+          const matchCode = (s.name || '').toLowerCase().includes(q);
+          const matchDesc = (s.desc || '').toLowerCase().includes(q);
+          const matchCat = (s.category || '').toLowerCase().includes(q);
+          if (!matchCode && !matchDesc && !matchCat) return false;
+        }
+        return true;
+      });
+
+      // จัดกลุ่มตามหมวดหมู่
+      const grouped = {};
+      filtered.forEach(s => {
+        const c = s.category || 'อื่นๆ';
+        if (!grouped[c]) grouped[c] = [];
+        grouped[c].push(s);
+      });
+
+      Object.keys(grouped).forEach(catName => {
+        if (selectedCat === 'all') {
+          html += `<div class="cat-group-title"><i class="fa-solid fa-layer-group"></i> ${catName}</div>`;
+        }
+
+        grouped[catName].forEach(s => {
+          const i = s.origIdx;
+          const st = getStatus(s);
+          const hasPend = pending[i] !== undefined;
+          const val = hasPend ? pending[i] : '';
+          const stLbl = st === 'red' ? 'ต้องเติม' : st === 'amber' ? 'ใกล้หมด' : 'ปกติ';
+
+          const safeUrl = formatDriveUrl(s.imageUrl);
+          const imgHtml = safeUrl 
+            ? `<div class="item-img-wrap" onclick="openImageModal(event, ${i})">
+                 <img src="${safeUrl}" class="item-img" onerror="this.parentElement.style.display='none'">
+                 <div class="item-img-zoom-hint"><i class="fa-solid fa-magnifying-glass-plus"></i></div>
+               </div>` 
+            : `<div class="item-img-wrap"><div class="item-img"><i class="fa-solid fa-box"></i></div></div>`;
+            
+          const descText = s.desc || s.name;
+
+          html += `
+            <div class="item-card ${hasPend ? 'has-pend' : ''} ${activeIdx === i ? 'active-input' : ''}" id="card_${i}" onclick="activateCard(${i})">
+              <div class="item-head">
+                <div class="item-info">
+                  ${imgHtml}
+                  <div class="item-details">
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap">
+                      <div class="item-code">${s.name}</div>
+                      <div class="item-cat-badge"><i class="fa-solid fa-tag"></i> ${s.category || 'อื่นๆ'}</div>
+                    </div>
+                    <div class="item-name">${descText}</div>
+                    <div class="item-meta">
+                      <span>เหลือเดิม: <strong style="color:#0f172a">${s.remaining}</strong> ${s.unit || 'ใบ'}</span>
+                      <span>อัปเดต: ${s.updatedAt || 'ยังไม่เคย'}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="item-status s-${st}">${stLbl}</div>
+              </div>
+              <div class="item-input-row">
+                <div class="inp-qty" id="inp_${i}" data-placeholder="แตะเพื่อกรอกยอด">${val}</div>
+              </div>
+            </div>
+          `;
+        });
+      });
+
+      if (!html) html = '<div style="text-align:center;padding:40px 0;color:var(--sub);font-weight:700;">ไม่พบรายการที่ค้นหา</div>';
+      wrap.innerHTML = html;
+      updateFab();
+    }
+
+    let calcFormulaStr = '';
+
+    function activateCard(i) {
+      activeIdx = i;
+      const s = stockList[i];
+      if (!s) return;
+
+      calcFormulaStr = pending[i] !== undefined ? String(pending[i]) : '';
+      
+      const np = document.getElementById('numpad');
+      const fab = document.getElementById('fabBar');
+      const title = document.getElementById('npTitle');
+      const descHint = document.getElementById('npDescHint');
+      const unitEl = document.getElementById('calcUnit');
+
+      if (np) np.classList.add('show');
+      if (fab) fab.classList.add('hide');
+      if (title) title.textContent = `[${s.name}]`;
+      if (descHint) descHint.textContent = s.desc || s.name;
+      if (unitEl) unitEl.textContent = s.unit || 'ชิ้น';
+
+      updateCalcDisplay();
+      render();
+
+      setTimeout(() => {
+        const c = document.getElementById('card_' + i);
+        if (c) {
+          const y = c.getBoundingClientRect().top + window.scrollY - 110;
+          window.scrollTo({top: y, behavior: 'smooth'});
+        }
+      }, 50);
+    }
+
+    function closeNumpad() {
+      activeIdx = -1;
+      calcFormulaStr = '';
+      const np = document.getElementById('numpad');
+      const fab = document.getElementById('fabBar');
+      if (np) np.classList.remove('show');
+      if (fab) fab.classList.remove('hide');
+      render();
+    }
+
+    function npNum(num) {
+      if (activeIdx < 0) return;
+      if (calcFormulaStr === '0') calcFormulaStr = String(num);
+      else calcFormulaStr += String(num);
+      updateCalcDisplay();
+    }
+
+    function npOp(op) {
+      if (activeIdx < 0) return;
+      let str = calcFormulaStr.trim();
+      if (!str) {
+        const curRemaining = stockList[activeIdx]?.remaining || 0;
+        str = String(curRemaining);
+      }
+      if (/[\+\-\×\*\/]$/.test(str)) {
+        str = str.slice(0, -1).trim();
+      }
+      calcFormulaStr = str + ' ' + op + ' ';
+      updateCalcDisplay();
+    }
+
+    function npAddPreset(amt) {
+      if (activeIdx < 0) return;
+      let str = calcFormulaStr.trim();
+      if (!str) {
+        calcFormulaStr = String(amt);
+      } else if (/[\+\-\×\*\/]$/.test(str)) {
+        calcFormulaStr = str + ' ' + amt;
+      } else {
+        calcFormulaStr = str + ' + ' + amt;
+      }
+      updateCalcDisplay();
+    }
+
+    function npDel() {
+      if (activeIdx < 0) return;
+      let str = calcFormulaStr.trimEnd();
+      if (str.endsWith('+') || str.endsWith('-') || str.endsWith('×') || str.endsWith('*') || str.endsWith('/')) {
+        calcFormulaStr = str.slice(0, -1).trimEnd();
+      } else if (calcFormulaStr.length > 0) {
+        calcFormulaStr = calcFormulaStr.slice(0, -1);
+      }
+      updateCalcDisplay();
+    }
+
+    function npClearCalc() {
+      if (activeIdx < 0) return;
+      calcFormulaStr = '';
+      delete pending[activeIdx];
+      updateCalcDisplay();
+    }
+
+    function evaluateFormula(expr) {
+      if (!expr || !expr.trim()) return null;
+      let clean = expr.replace(/×/g, '*').trim();
+      clean = clean.replace(/[\+\-\*\/]+$/, '').trim();
+      if (!clean) return null;
+      try {
+        if (!/^[0-9\+\-\*\/\.\s\(\)]+$/.test(clean)) return null;
+        const res = Function(`'use strict'; return (${clean})`)();
+        const num = Math.round(Number(res));
+        return isNaN(num) ? 0 : Math.max(0, num);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function updateCalcDisplay() {
+      const formulaEl = document.getElementById('calcFormula');
+      const totalEl = document.getElementById('calcTotal');
+      const inpEl = document.getElementById('inp_' + activeIdx);
+      const cardEl = document.getElementById('card_' + activeIdx);
+
+      if (formulaEl) {
+        formulaEl.textContent = calcFormulaStr || 'แตะตัวเลขเพื่อนับสต็อก';
+      }
+
+      const evalVal = evaluateFormula(calcFormulaStr);
+
+      if (evalVal !== null && activeIdx >= 0) {
+        pending[activeIdx] = evalVal;
+        if (totalEl) totalEl.textContent = evalVal.toLocaleString();
+        if (inpEl) inpEl.textContent = evalVal;
+        if (cardEl) cardEl.classList.add('has-pend');
+      } else if (activeIdx >= 0) {
+        delete pending[activeIdx];
+        if (totalEl) totalEl.textContent = '0';
+        if (inpEl) inpEl.textContent = '';
+        if (cardEl) cardEl.classList.remove('has-pend');
+      }
+
+      updateFab();
+    }
+
+    function npNext() {
+      const cards = Array.from(document.querySelectorAll('.item-card'));
+      const curCard = document.getElementById('card_' + activeIdx);
+      const nextCardIdx = cards.indexOf(curCard) + 1;
+      if (nextCardIdx > 0 && nextCardIdx < cards.length) {
+        const nextId = cards[nextCardIdx].id.replace('card_', '');
+        activateCard(parseInt(nextId));
+      } else {
+        closeNumpad();
+      }
+    }
+
+    function clearAllInputs() {
+      if (Object.keys(pending).length === 0) return;
+      if (confirm('คุณต้องการล้างค่าที่กรอกค้างไว้ทั้งหมดหรือไม่?')) {
+        pending = {};
+        calcFormulaStr = '';
+        closeNumpad();
+        render();
+        showToast('ล้างรายการเรียบร้อยแล้ว', 'info');
+      }
+    }
+
+    function updateFab() {
+      const keys = Object.keys(pending);
+      const btn = document.getElementById('btnSave');
+      const npBtn = document.getElementById('npSaveBtn');
+      const txt = document.getElementById('btnSaveTxt');
+      
+      if (keys.length > 0) {
+        if (btn) btn.disabled = false;
+        if (npBtn) npBtn.disabled = false;
+        if (txt) txt.textContent = `บันทึกสต็อก (${keys.length} รายการ)`;
+      } else {
+        if (btn) btn.disabled = true;
+        if (npBtn) npBtn.disabled = true;
+        if (txt) txt.textContent = `บันทึกสต็อก (0)`;
+      }
+    }
+
+    function onSearch(val) {
+      searchQ = val.toLowerCase().trim();
+      closeNumpad();
+      render();
+    }
+
+    function saveAllPending() {
+      const keys = Object.keys(pending);
+      if (!keys.length) return;
+      
+      closeNumpad();
+      showLoading(true, `กำลังบันทึกและส่งแจ้งเตือน LINE (${keys.length} รายการ)...`);
+
+      const now = new Date();
+      const todayStr = now.toLocaleDateString('th-TH') + ' ' + now.toLocaleTimeString('th-TH', {hour: '2-digit', minute:'2-digit'});
+
+      const itemsList = keys.map(i => {
+        const s = stockList[i];
+        return {
+          rowIndex: s.rowIndex,
+          boxName: s.name,
+          counted: pending[i],
+          dateStr: todayStr
+        };
+      });
+
+      google.script.run
+        .withSuccessHandler(res => {
+          showLoading(false);
+          if (res && res.success) {
+            showToast(`บันทึกสต็อกสำเร็จทั้ง ${keys.length} รายการ และส่ง LINE เรียบร้อย!`, 'success');
+            keys.forEach(i => {
+              stockList[i].remaining = pending[i];
+              stockList[i].updatedAt = todayStr;
+            });
+            pending = {};
+            render();
+          } else {
+            showToast(`เกิดข้อผิดพลาด: ${res?.error || 'บันทึกไม่สำเร็จ'}`, 'error');
+          }
+        })
+        .withFailureHandler(err => {
+          showLoading(false);
+          showToast(`เกิดข้อผิดพลาดในการส่งข้อมูล: ${err.message}`, 'error');
+        })
+        .saveBatchStockData(itemsList);
+    }
+  </script>
+</body>
+</html>

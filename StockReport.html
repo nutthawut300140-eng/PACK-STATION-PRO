@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <title>Stock Report · Pack Station Pro</title>
+  
+  <style>
+    :root {
+      --red: #e63946;
+      --red-dark: #c1121f;
+      --red-deeper: #8b0000;
+      --red-light: #fff0f1;
+      --red-border: rgba(230, 57, 70, 0.25);
+      --white: #ffffff;
+      --bg: #f5f6f8;
+      --border: #e8eaee;
+      --text: #1a1a2e;
+      --text-sub: #6b7280;
+      --text-muted: #b0b8c4;
+      --blue: #2563eb;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font: 'Sarabun', sans-serif;
+      --shadow-sm: 0 1px 4px rgba(0, 0, 0, .06), 0 4px 16px rgba(0, 0, 0, .04);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes gradShift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+
+    /* ── TOPBAR ── */
+    .topbar {
+      background: linear-gradient(-45deg, #6b0000, #8b0000, #c1121f, #e63946);
+      background-size: 300% 300%;
+      animation: gradShift 8s ease infinite;
+      padding: 0 20px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, .15);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .back-btn { background: rgba(255, 255, 255, .15); border: 1px solid rgba(255, 255, 255, .25); border-radius: 50%; width: 34px; height: 34px; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background .15s; }
+    .back-btn:hover { background: rgba(255, 255, 255, .28); }
+    .topbar-title { color: #fff; font-size: 1rem; font-weight: 800; }
+    .topbar-sub { color: rgba(255, 255, 255, .7); font-size: .75rem; font-weight: 500; }
+    .top-action-btn { display: inline-flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, .18); border: 1.5px solid rgba(255, 255, 255, .35); border-radius: 20px; padding: 6px 14px; color: #fff; font-family: var(--font); font-size: .8rem; font-weight: 700; cursor: pointer; transition: all .15s; }
+    .top-action-btn:hover { background: rgba(255, 255, 255, .3); transform: translateY(-1px); }
+
+    /* ── FILTER BAR ── */
+    .filter-bar { background: var(--white); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; box-shadow: var(--shadow-sm); }
+    .filter-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .tab-group { display: flex; background: var(--bg); border-radius: var(--radius-md); padding: 3px; gap: 2px; }
+    .tab-btn { padding: 7px 15px; border: none; border-radius: var(--radius-sm); font-family: var(--font); font-size: .8rem; font-weight: 700; color: var(--text-sub); cursor: pointer; background: transparent; transition: all .15s; }
+    .tab-btn.active { background: var(--white); color: var(--red-dark); box-shadow: 0 1px 6px rgba(0, 0, 0, .09); }
+    .picker-wrap { display: none; align-items: center; gap: 8px; }
+    .picker-wrap.show { display: flex; }
+    .native-input { border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: 6px 10px; font-family: var(--font); font-size: .82rem; font-weight: 600; color: var(--text); background: var(--white); cursor: pointer; outline: none; }
+    .native-input:focus { border-color: var(--red); }
+    .search-box-report { border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: 6px 12px 6px 30px; font-family: var(--font); font-size: .82rem; outline: none; background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="%2394a3b8" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>') no-repeat 10px center; background-size: 14px; background-color: var(--bg); transition: all 0.2s; }
+    .search-box-report:focus { border-color: var(--blue); background-color: var(--white); }
+
+    /* ── SUMMARY KPI CARDS ── */
+    .summary-section { padding: 16px 20px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .sum-card { background: var(--white); border: 1.5px solid var(--border); border-radius: var(--radius-md); padding: 14px 16px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow-sm); animation: fadeUp .4s ease backwards; transition: all 0.2s; cursor: pointer; user-select: none; }
+    .sum-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.06); border-color: var(--red-border); }
+    .sum-card.active { border-width: 2px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); transform: translateY(-2px); }
+    .sum-card.active.c-all { border-color: #334155; background: #f8fafc; }
+    .sum-card.active.c-red { border-color: #dc2626; background: #fff5f5; }
+    .sum-card.active.c-amber { border-color: #d97706; background: #fffbeb; }
+    .sum-card.active.c-green { border-color: #166534; background: #f0fdf4; }
+    .sum-icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+    .sum-icon.dark { background: #f1f5f9; color: #334155; }
+    .sum-icon.green { background: #dcfce7; color: #166534; }
+    .sum-icon.red { background: #fee2e2; color: #dc2626; }
+    .sum-icon.amber { background: #fffbeb; color: #d97706; }
+    .sum-val { font-size: 1.25rem; font-weight: 800; color: var(--text); }
+    .sum-lbl { font-size: .75rem; color: var(--text-sub); font-weight: 600; margin-top: 2px; }    /* ── TABLE ── */
+    .table-section { padding: 16px 20px 30px; }
+    .table-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden; animation: fadeUp .5s ease backwards; }
+    .table-header { padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); background: #fafbfc; }
+    .th-title { font-size: .9rem; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 8px; }
+    
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 780px; }
+    th, td { padding: 12px 18px; text-align: left; font-size: .82rem; }
+    th { background: #fafbfc; color: var(--text-sub); font-weight: 700; text-transform: uppercase; letter-spacing: .5px; border-bottom: 2px solid var(--border); white-space: nowrap; }
+    td { border-bottom: 1px solid var(--border); color: var(--text); font-weight: 600; transition: background 0.15s; }
+    tr:hover td { background: #f8fafc; }
+    
+    .status-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 20px; font-size: .72rem; font-weight: 800; }
+    .badge-red { background: #fee2e2; color: #991b1b; }
+    .badge-amber { background: #fef3c7; color: #92400e; }
+    .badge-green { background: #dcfce7; color: #166534; }
+    .cat-tag { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; white-space: nowrap; }
+    
+    .val-negative { color: var(--red); }
+    
+    /* Loader */
+    .loader-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px; color: var(--text-sub); gap: 12px; }
+    .spinner { width: 34px; height: 34px; border: 3px solid var(--border); border-top-color: var(--red); border-radius: 50%; animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Toast */
+    .toast-box { position: fixed; bottom: 20px; right: 20px; background: #1e293b; color: #fff; padding: 12px 20px; border-radius: 10px; font-weight: 700; font-size: 0.88rem; z-index: 10001; display: flex; align-items: center; gap: 10px; opacity: 0; pointer-events: none; transition: all 0.3s ease; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+    .toast-box.show { opacity: 1; transform: translateY(0); }
+
+    /* ── MODAL STYLES (HISTORY) ── */
+    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 10000; opacity: 0; pointer-events: none; transition: all 0.3s ease; backdrop-filter: blur(3px); }
+    .modal-overlay.show { opacity: 1; pointer-events: auto; }
+    .modal-box { background: var(--white); width: 90%; max-width: 650px; border-radius: var(--radius-lg); box-shadow: 0 20px 40px rgba(0,0,0,0.2); transform: translateY(20px); transition: all 0.3s ease; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; }
+    .modal-overlay.show .modal-box { transform: translateY(0); }
+    .modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: #fafbfc; }
+    .modal-title { font-size: 1.1rem; font-weight: 800; color: var(--text); }
+    .modal-close { background: none; border: none; font-size: 1.3rem; color: var(--text-sub); cursor: pointer; transition: color 0.15s; }
+    .modal-close:hover { color: var(--red); }
+    .modal-body { padding: 0; overflow-y: auto; flex: 1; }
+    
+    .history-table { width: 100%; border-collapse: collapse; }
+    .history-table th, .history-table td { padding: 12px 16px; text-align: left; font-size: .85rem; border-bottom: 1px solid var(--border); }
+    .history-table th { background: #f1f5f9; color: var(--text-sub); font-weight: 700; position: sticky; top: 0; z-index: 1; }
+    .history-table tr:hover td { background: #f8fafc; }
+    
+    .btn-icon { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; color: #475569; font-size: 0.75rem; font-weight: 700; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+    .btn-icon:hover { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+    /* ── FORMAL PRINT STYLES ── */
+    .print-header { display: none; }
+    .print-signatures { display: none; }
+
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 6mm 8mm 6mm 8mm;
+      }
+      body {
+        background: #fff !important;
+        color: #000 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .topbar, .filter-bar, .summary-section, .toast-box {
+        display: none !important;
+      }
+      .table-section { padding: 0 !important; }
+      .table-card { box-shadow: none !important; border: none !important; }
+      .table-header { display: none !important; }
+
+      .print-header {
+        display: block !important;
+        border-bottom: 2px solid #0f172a;
+        padding-bottom: 8px;
+        margin-bottom: 8px;
+      }
+      .print-h-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 16px;
+      }
+      .print-logo-box {
+        display: flex;
+        align-items: center;
+      }
+      .print-doc-title-block {
+        text-align: right;
+      }
+      .print-doc-title {
+        font-size: 13pt;
+        font-weight: 900;
+        color: #0f172a;
+        letter-spacing: 0.2px;
+      }
+      .print-doc-sub {
+        font-size: 8pt;
+        font-weight: 700;
+        color: #64748b;
+        margin-top: 1px;
+      }
+      .print-doc-meta-bar {
+        display: flex;
+        justify-content: space-between;
+        font-size: 8pt;
+        color: #1e293b;
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-radius: 4px;
+        padding: 4px 10px;
+        margin-top: 6px;
+      }
+
+      table {
+        width: 100% !important;
+        min-width: 100% !important;
+        border-collapse: collapse;
+        border: 1.5px solid #334155 !important;
+      }
+      th, td {
+        padding: 5px 8px !important;
+        font-size: 8.5pt !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #000 !important;
+      }
+      th {
+        background: #f1f5f9 !important;
+        font-weight: 800 !important;
+        color: #0f172a !important;
+        border-bottom: 1.5px solid #334155 !important;
+        text-align: center;
+      }
+      tr:nth-child(even) td { background: #f8fafc !important; }
+      
+      .status-badge {
+        padding: 2px 6px;
+        border: 1px solid currentColor;
+        background: transparent !important;
+        font-size: 7.5pt;
+        font-weight: 800;
+      }
+      .badge-red { color: #dc2626 !important; border-color: #dc2626 !important; }
+      .badge-amber { color: #d97706 !important; border-color: #d97706 !important; }
+      .badge-green { color: #166534 !important; border-color: #166534 !important; }
+      .cat-tag { background: transparent; border: none; padding: 0; font-size: 8pt; color: #334155; }
+
+      .print-signatures {
+        display: flex !important;
+        justify-content: space-around;
+        margin-top: 20px;
+        page-break-inside: avoid;
+      }
+      .sig-box {
+        text-align: center;
+        font-size: 9pt;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .sig-line {
+        margin-top: 26px;
+        border-bottom: 1px dotted #000;
+        width: 200px;
+        display: inline-block;
+      }
+      .sig-title { font-weight: 700; margin-top: 3px; color: #1e293b; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="back-btn" onclick="goBack()" title="กลับ"><i class="fa-solid fa-arrow-left"></i></button>
+      <div>
+        <div class="topbar-title">Stock Executive Dashboard</div>
+        <div class="topbar-sub">แดชบอร์ดวิเคราะห์การใช้วัสดุและจุดสั่งซื้อพัสดุ</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="top-action-btn" onclick="copyUrgentOrder()"><i class="fa-solid fa-copy"></i> คัดลอกรายการสั่งซื้อ</button>
+      <button class="top-action-btn" onclick="prepareAndPrint()"><i class="fa-solid fa-file-pdf"></i> พิมพ์ / PDF</button>
+      <button class="top-action-btn" onclick="exportCSV()"><i class="fa-solid fa-file-csv"></i> CSV</button>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <div class="filter-left">
+      <div class="tab-group">
+        <button class="tab-btn active" id="tb-month" onclick="setPeriod('month')">เดือนนี้</button>
+        <button class="tab-btn" id="tb-today" onclick="setPeriod('today')">วันนี้</button>
+        <button class="tab-btn" id="tb-custom" onclick="setPeriod('custom')">กำหนดเอง</button>
+        <button class="tab-btn" id="tb-all" onclick="setPeriod('all')">ทั้งหมด</button>
+      </div>
+      <div class="picker-wrap" id="customPicker">
+        <input type="date" class="native-input" id="dtStart" onchange="applyFilter()">
+        <span class="picker-sep">ถึง</span>
+        <input type="date" class="native-input" id="dtEnd" onchange="applyFilter()">
+      </div>
+      <select class="native-input" id="catFilter" onchange="applyCategoryFilter()">
+        <option value="all">ทุกหมวดสินค้า</option>
+      </select>
+    </div>
+    <div>
+      <input type="search" class="search-box-report" id="searchInput" placeholder="ค้นหารหัส/คำอธิบาย/หมวด..." oninput="applySearch()">
+    </div>
+  </div>
+
+  <!-- Summary KPI Cards (Clickable Status Filters) -->
+  <div class="summary-section" id="sumCards">
+    <div class="sum-card active c-all" id="sc-all" onclick="selectStatusFilter('all')">
+      <div class="sum-icon dark"><i class="fa-solid fa-boxes-stacked"></i></div>
+      <div>
+        <div class="sum-val" id="val-all">-</div>
+        <div class="sum-lbl">รายการสินค้าทั้งหมด</div>
+      </div>
+    </div>
+    <div class="sum-card c-red" id="sc-red" onclick="selectStatusFilter('red')">
+      <div class="sum-icon red"><i class="fa-solid fa-triangle-exclamation"></i></div>
+      <div>
+        <div class="sum-val" id="val-red">-</div>
+        <div class="sum-lbl">รายการที่ต้องสั่งด่วน</div>
+      </div>
+    </div>
+    <div class="sum-card c-amber" id="sc-amber" onclick="selectStatusFilter('amber')">
+      <div class="sum-icon amber"><i class="fa-solid fa-circle-exclamation"></i></div>
+      <div>
+        <div class="sum-val" id="val-amber">-</div>
+        <div class="sum-lbl">รายการสินค้าใกล้หมด</div>
+      </div>
+    </div>
+    <div class="sum-card c-green" id="sc-green" onclick="selectStatusFilter('green')">
+      <div class="sum-icon green"><i class="fa-solid fa-circle-check"></i></div>
+      <div>
+        <div class="sum-val" id="val-green">-</div>
+        <div class="sum-lbl">รายการสินค้าปกติ</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Formal Professional Print Header -->
+  <div class="print-header">
+    <div class="print-h-top">
+      <div class="print-logo-box">
+        <svg width="220" height="50" viewBox="0 0 350 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Authentic Isometric 3D Logo Cube matching img_0.png -->
+          <g transform="translate(4, 4)">
+            <!-- Top Face (Crimson Red with rounded corners) -->
+            <path d="M36 6 C37.5 5 39.5 5 41 6 L68 21 C69.5 22 70 23.5 69 25 L43 39 C41.5 40 39.5 40 38 39 L11 25 C10 23.5 10.5 22 12 21 Z" fill="#a31d24" />
+            <!-- Right Face (Crimson Red) -->
+            <path d="M42 43 C43 42 44 42.5 44.5 43.5 L70 28.5 C71.5 27.5 72.5 29 72.5 30.5 L72.5 62 C72.5 64 71.5 65.5 70 66.5 L43.5 81 C42 82 41 81 41 79.5 L41 45 C41 44 41.5 43.2 42 43 Z" fill="#a31d24" />
+            <!-- Left Face (White Face with Solid Red Boundary matching img_0.png) -->
+            <path d="M37 43 C37.5 44 37.5 45 37.5 46 L37.5 79.5 C37.5 81 36.5 82 35 81 L8.5 66.5 C7 65.5 6 64 6 62 L6 30.5 C6 29 7 27.5 8.5 28.5 L34 43.5 Z" fill="#ffffff" stroke="#a31d24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+          </g>
+          <!-- Exact Futuretech Typography (Capital F, lowercase uturetech, zero gap) -->
+          <text x="96" y="55" font-family="'Arial Rounded MT Bold', 'Montserrat', 'Prompt', 'Arial', sans-serif" font-weight="900" font-size="44" letter-spacing="-0.5px">
+            <tspan fill="#a31d24">Future</tspan><tspan fill="#6c757d">tech</tspan>
+          </text>
+        </svg>
+      </div>
+      <div class="print-doc-title-block">
+        <div class="print-doc-title">รายงานสรุปการวิเคราะห์สต็อกและการเบิกใช้วัสดุ</div>
+        <div class="print-doc-sub">PACK STATION PRO — INVENTORY & USAGE ANALYTICS REPORT</div>
+      </div>
+    </div>
+    <div class="print-doc-meta-bar">
+      <div><strong>ช่วงเวลาข้อมูล:</strong> <span id="printDateRange">-</span></div>
+      <div><strong>หมวดสินค้า:</strong> <span id="printCat">ทุกหมวดสินค้า</span></div>
+      <div><strong>วันที่พิมพ์รายงาน:</strong> <span id="printTimeNow">-</span></div>
+    </div>
+  </div>
+
+  <div class="table-section">
+    <div class="table-card">
+      <div class="table-header">
+        <div class="th-title"><i class="fa-solid fa-table-list" style="color:var(--red)"></i> ตารางวิเคราะห์สต็อก</div>
+        <div style="font-size:.75rem; color:var(--text-sub);" id="dateRangeLbl">ข้อมูลทั้งหมด</div>
+      </div>
+      <div class="table-wrap">
+        <table id="mainTable">
+          <thead>
+            <tr>
+              <th>หมวดสินค้า</th>
+              <th>รหัสสินค้า</th>
+              <th>คำอธิบาย / ชื่อสินค้า</th>
+              <th>คงเหลือ</th>
+              <!-- <th>เบิกใช้รวม</th> -->
+              <th>ใช้เฉลี่ย</th>
+              <!-- <th>Peak Day</th> -->
+              <th>สถานะ</th>
+              <th style="width: 80px; text-align: center;">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="tbBody">
+            <tr><td colspan="7"><div class="loader-wrap"><div class="spinner"></div><div>กำลังประมวลผลข้อมูล...</div></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="print-signatures">
+    <div class="sig-box"><div>ลงชื่อ <span class="sig-line"></span></div><div>( .................................. )</div><div class="sig-title">ผู้จัดการสต็อก</div></div>
+    <div class="sig-box"><div>ลงชื่อ <span class="sig-line"></span></div><div>( .................................. )</div><div class="sig-title">ผู้อนุมัติ</div></div>
+  </div>
+
+  <div class="toast-box" id="toastBox"></div>
+
+  <!-- History Modal -->
+  <div class="modal-overlay" id="historyModal" onclick="closeHistoryModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title" id="historyModalTitle">ประวัติรายการ</div>
+        <button class="modal-close" onclick="closeHistoryModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>วันที่/เวลา</th>
+              <th>พนักงาน</th>
+              <th>ประเภท</th>
+              <th>จำนวน</th>
+            </tr>
+          </thead>
+          <tbody id="historyTbBody">
+            <!-- Data goes here -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+    let rawData = { rows: [], logs: [], thresh: {} };
+    let filteredData = [];
+    let period = 'month';
+    let selectedCat = 'all';
+    let selectedStatus = 'all';
+    
+    window.onload = () => {
+      google.script.run
+        .withSuccessHandler(data => {
+          rawData = data;
+          initDates();
+          initCatDropdown();
+          setPeriod('month');
+        })
+        .withFailureHandler(err => {
+          document.getElementById('tbBody').innerHTML = `<tr><td colspan="7" style="text-align:center;color:red;padding:30px">เกิดข้อผิดพลาด: ${err.message}</td></tr>`;
+        })
+        .getStockReport();
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById('toastBox');
+      t.innerHTML = `<i class="fa-solid fa-check"></i> <span>${msg}</span>`;
+      t.classList.add('show');
+      setTimeout(() => { t.classList.remove('show'); }, 3000);
+    }
+
+    function goBack() { google.script.run.withSuccessHandler(u => { window.top.location.href = u }).getScriptUrl(); }
+
+    function initCatDropdown() {
+      const cats = [...new Set(rawData.rows.map(r => r.category || 'อื่นๆ'))];
+      const sel = document.getElementById('catFilter');
+      sel.innerHTML = '<option value="all">ทุกหมวดสินค้า</option>' + cats.map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function applyCategoryFilter() { selectedCat = document.getElementById('catFilter').value; applySearch(); }
+
+    function selectStatusFilter(st) {
+      selectedStatus = st;
+      ['all', 'red', 'amber', 'green'].forEach(s => {
+        const el = document.getElementById('sc-' + s);
+        if (el) el.classList.toggle('active', s === st);
+      });
+      applySearch();
+    }
+
+    function parseTHDate(str) {
+      if (!str) return null;
+      if (str instanceof Date && !isNaN(str)) return str;
+      const cleanStr = String(str).trim().split(/[\s,T]+/)[0];
+      const p = cleanStr.includes('-') ? cleanStr.split('-') : cleanStr.split('/');
+      if (p.length !== 3) return null;
+      let d, m, y;
+      if (p[0].length === 4) {
+        // รูปแบบ yyyy-MM-dd หรือ yyyy/MM/dd
+        y = parseInt(p[0], 10);
+        m = parseInt(p[1], 10);
+        d = parseInt(p[2], 10);
+      } else {
+        // รูปแบบ dd/MM/yyyy หรือ dd-MM-yyyy
+        d = parseInt(p[0], 10);
+        m = parseInt(p[1], 10);
+        y = parseInt(p[2], 10);
+      }
+      if (y > 2400) y -= 543;
+      if (isNaN(d) || isNaN(m) || isNaN(y)) return null;
+      return new Date(y, m - 1, d);
+    }
+
+    function initDates() {
+      const now = new Date();
+      const p = (n) => String(n).padStart(2,'0');
+      document.getElementById('dtEnd').value = `${now.getFullYear()}-${p(now.getMonth()+1)}-${p(now.getDate())}`;
+      document.getElementById('dtStart').value = `${now.getFullYear()}-${p(now.getMonth()+1)}-01`;
+    }
+
+    function setPeriod(p) {
+      period = p;
+      ['month','today','custom','all'].forEach(x => { document.getElementById('tb-'+x).classList.toggle('active', x===p); });
+      document.getElementById('customPicker').classList.toggle('show', p==='custom');
+      applyFilter();
+    }
+
+    function applyFilter() {
+      let sd = null, ed = null, label = 'ข้อมูลทั้งหมด';
+      if (period !== 'all') {
+        const startEl = document.getElementById('dtStart');
+        const endEl = document.getElementById('dtEnd');
+        if (startEl && startEl.value) {
+          sd = new Date(startEl.value);
+          sd.setHours(0,0,0,0);
+        }
+        if (endEl && endEl.value) {
+          ed = new Date(endEl.value);
+          ed.setHours(23,59,59,999);
+        }
+        if (sd && ed) {
+          label = `วันที่ ${sd.toLocaleDateString('th-TH')} ถึง ${ed.toLocaleDateString('th-TH')}`;
+        }
+      }
+      const rangeEl = document.getElementById('dateRangeLbl');
+      if (rangeEl) rangeEl.textContent = label;
+      
+      const printRangeEl = document.getElementById('printDateRange');
+      if (printRangeEl) printRangeEl.textContent = label;
+      
+      const logs = (rawData.logs || []).filter(l => {
+        if (!sd || !ed) return true;
+        const d = parseTHDate(l.date); return d && d >= sd && d <= ed;
+      });
+
+      const days = sd && ed ? Math.max(1, Math.ceil((ed - sd) / (86400000))) : 30;
+      const agg = {};
+      logs.forEach(l => {
+        if (!agg[l.name]) agg[l.name] = { usage: 0, days: {} };
+        if (l.delta < 0) {
+          agg[l.name].usage += Math.abs(l.delta);
+          const dStr = String(l.date).split(' ')[0];
+          agg[l.name].days[dStr] = (agg[l.name].days[dStr] || 0) + Math.abs(l.delta);
+        }
+      });
+
+      filteredData = (rawData.rows || []).map(r => {
+        const a = agg[r.name] || { usage: 0, days: {} };
+        const t = (rawData.thresh || {})[r.name] || { green: 500, amber: 300, unit: 'ชิ้น' };
+        const status = r.remaining < t.amber ? 'red' : (r.remaining < t.green ? 'amber' : 'green');
+        const unit = r.unit || t.unit || 'ชิ้น';
+        let peakUsage = 0, peakDate = '-';
+        Object.entries(a.days).forEach(([d, u]) => { if(u > peakUsage) { peakUsage = u; peakDate = d; }});
+        return { ...r, unit, totalUsage: a.usage, avgUsage: (a.usage / days).toFixed(1), peakDate, peakUsage, status, thresh: t };
+      }).sort((a,b) => (a.category + a.name).localeCompare(b.category + b.name));
+      applySearch();
+    }
+
+    function applySearch() {
+      const q = document.getElementById('searchInput').value.toLowerCase().trim();
+      const list = filteredData.filter(x => {
+        if (selectedCat !== 'all' && x.category !== selectedCat) return false;
+        if (selectedStatus !== 'all' && x.status !== selectedStatus) return false;
+        return !q || x.name.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q) || x.category.toLowerCase().includes(q);
+      });
+      renderTableAndCards(list);
+    }
+
+    function renderTableAndCards(data) {
+      const catFiltered = filteredData.filter(x => selectedCat === 'all' || x.category === selectedCat);
+      document.getElementById('val-all').textContent = catFiltered.length.toLocaleString();
+      document.getElementById('val-red').textContent = catFiltered.filter(x => x.status === 'red').length.toLocaleString();
+      document.getElementById('val-amber').textContent = catFiltered.filter(x => x.status === 'amber').length.toLocaleString();
+      document.getElementById('val-green').textContent = catFiltered.filter(x => x.status === 'green').length.toLocaleString();
+
+      let html = '';
+
+      data.forEach(r => {
+        const badge = r.status === 'red' ? '<span class="status-badge badge-red"><i class="fa-solid fa-triangle-exclamation"></i> สั่งด่วน</span>' 
+                    : r.status === 'amber' ? '<span class="status-badge badge-amber"><i class="fa-solid fa-circle-exclamation"></i> ใกล้หมด</span>'
+                    : '<span class="status-badge badge-green"><i class="fa-solid fa-check"></i> ปกติ</span>';
+        
+        html += `
+          <tr>
+            <td><span class="cat-tag">${r.category}</span></td>
+            <td><strong>${r.name}</strong></td>
+            <td>${r.desc}</td>
+            <td style="font-size:1.02rem; font-weight:800">${r.remaining.toLocaleString()} <span style="font-size:0.75rem; font-weight:600; color:var(--text-sub)">${r.unit}</span></td>
+            <!-- <td class="val-negative">${r.totalUsage > 0 ? '-' + r.totalUsage.toLocaleString() + ' ' + r.unit : '0'}</td> -->
+            <td><strong>${r.avgUsage}</strong> ${r.unit}/วัน</td>
+            <!-- <td>
+              ${r.peakDate !== '-' ? `<div>${r.peakDate}</div><div style="font-size:.7rem; color:var(--red)">(${r.peakUsage} ${r.unit})</div>` : '-'}
+            </td> -->
+            <td>${badge}</td>
+            <td style="text-align: center;">
+              <button class="btn-icon" onclick="openHistoryModal('${r.name.replace(/'/g, "\\'")}')"><i class="fa-solid fa-clock-rotate-left"></i> ประวัติ</button>
+            </td>
+          </tr>
+        `;
+      });
+
+      if(!html) html = `<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text-sub)">ไม่พบข้อมูลรายการสินค้าในหัวข้อนี้</td></tr>`;
+      document.getElementById('tbBody').innerHTML = html;
+    }
+
+    function prepareAndPrint() {
+      // 1. กำหนดเวลาที่พิมพ์ปัจจุบันแบบละเอียด
+      const now = new Date();
+      const timeStr = `${now.toLocaleDateString('th-TH')} เวลา ${now.toLocaleTimeString('th-TH', {hour:'2-digit', minute:'2-digit'})} น.`;
+      const dateEl = document.getElementById('printTimeNow');
+      if (dateEl) dateEl.textContent = timeStr;
+
+      // 2. กำหนดช่วงเวลาข้อมูลที่กรอง
+      const rangeEl = document.getElementById('printDateRange');
+      const curRange = document.getElementById('dateRangeLbl')?.textContent || 'ข้อมูลทั้งหมด';
+      if (rangeEl) rangeEl.textContent = curRange;
+
+      // 3. กำหนดชื่อหมวดหมู่ที่เลือก
+      const catEl = document.getElementById('printCat');
+      const selCat = document.getElementById('catFilter');
+      const selCatText = (selCat && selCat.selectedIndex >= 0) ? selCat.options[selCat.selectedIndex].text : 'ทุกหมวดสินค้า';
+      if (catEl) catEl.textContent = selCatText;
+
+      window.print();
+    }
+
+    function copyUrgentOrder() {
+      const redList = filteredData.filter(x => x.status === 'red');
+      const amberList = filteredData.filter(x => x.status === 'amber');
+
+      if (redList.length === 0 && amberList.length === 0) {
+        return alert('ขณะนี้ไม่มีรายการสินค้าที่ต้องสั่งด่วน หรือใกล้หมดครับ');
+      }
+
+      const now = new Date();
+      let text = `📋 รายการสั่งซื้อพัสดุ (Pack Station Pro)\n`;
+      text += `วันที่ออกรายการ: ${now.toLocaleDateString('th-TH')} ${now.toLocaleTimeString('th-TH', {hour:'2-digit', minute:'2-digit'})}\n`;
+      text += `===================================\n\n`;
+
+      if (redList.length > 0) {
+        text += `🔴 รายการต้องสั่งด่วน (RED):\n`;
+        redList.forEach((item, i) => {
+          const targetQty = item.thresh.green || 500;
+          const suggest = Math.max(0, targetQty - item.remaining);
+          text += `${i + 1}. [${item.name}] ${item.desc}\n   - คงเหลือ: ${item.remaining.toLocaleString()} ${item.unit} | แนะนำสั่งเพิ่ม: ~${suggest.toLocaleString()} ${item.unit}\n`;
+        });
+        text += `\n`;
+      }
+
+      if (amberList.length > 0) {
+        text += `🟡 รายการใกล้หมดเตือน (AMBER):\n`;
+        amberList.forEach((item, i) => {
+          const targetQty = item.thresh.green || 500;
+          const suggest = Math.max(0, targetQty - item.remaining);
+          text += `${i + 1}. [${item.name}] ${item.desc}\n   - คงเหลือ: ${item.remaining.toLocaleString()} ${item.unit} | แนะนำสั่งเพิ่ม: ~${suggest.toLocaleString()} ${item.unit}\n`;
+        });
+        text += `\n`;
+      }
+
+      text += `===================================\nกรุณาตรวจสอบและอนุมัติสั่งซื้อ`;
+
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('คัดลอกรายการสั่งซื้อด่วนลง Clipboard เรียบร้อยแล้ว!');
+      }).catch(err => {
+        alert('คัดลอกไม่สำเร็จ: ' + err.message);
+      });
+    }
+
+    function exportCSV() {
+      if(!filteredData.length) return alert('ไม่มีข้อมูลสำหรับ Export');
+      let csv = 'หมวดสินค้า,รหัสสินค้า,คำอธิบาย/ชื่อสินค้า,คงเหลือปัจจุบัน,หน่วย,ใช้เฉลี่ย(ต่อวัน),สถานะ\n';
+      filteredData.forEach(r => {
+        csv += `"${r.category}","${r.name}","${r.desc}",${r.remaining},"${r.unit}","${r.avgUsage} ${r.unit}/วัน","${r.status === 'red' ? 'ต้องสั่งด่วน' : r.status === 'amber' ? 'ใกล้หมด' : 'ปกติ'}"\n`;
+      });
+      const blob = new Blob(["\ufeff" + csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      link.setAttribute("href", url);
+      link.setAttribute("download", `StockAnalyticalReport_${new Date().getTime()}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function openHistoryModal(itemName) {
+      document.getElementById('historyModalTitle').textContent = `ประวัติรายการ: ${itemName}`;
+      
+      // ดึงประวัติของสินค้านั้นจาก rawData.logs
+      const itemLogs = (rawData.logs || []).filter(l => l.name === itemName);
+      let html = '';
+      
+      if(itemLogs.length === 0) {
+        html = `<tr><td colspan="4" style="text-align:center; padding:30px; color:var(--text-sub)">ไม่มีประวัติการทำรายการ</td></tr>`;
+      } else {
+        // เรียงลำดับจากล่าสุดไปเก่าสุด
+        const sortedLogs = [...itemLogs].sort((a,b) => new Date(b.date) - new Date(a.date));
+        
+        sortedLogs.forEach(l => {
+          // หากไม่มีชื่อพนักงานให้แสดงขีด (-) ไว้ก่อน
+          const emp = l.employee || l.user || '-';
+          const type = l.delta < 0 ? '<span style="color:#dc2626; font-weight:700">เบิกใช้</span>' : '<span style="color:#166534; font-weight:700">รับเข้า / อัปเดต</span>';
+          const qtyColor = l.delta < 0 ? '#dc2626' : '#166534';
+          const qtySign = l.delta > 0 ? '+' : '';
+          
+          // ดึงส่วนของวันที่มาให้แสดงผลได้สวยงามขึ้น ถ้าเป็น Timestamp
+          let displayDate = l.date;
+          if (l.date && l.date.includes('T')) {
+            const d = new Date(l.date);
+            if (!isNaN(d)) {
+              displayDate = d.toLocaleDateString('th-TH') + ' ' + d.toLocaleTimeString('th-TH', {hour: '2-digit', minute:'2-digit'});
+            }
+          }
+          
+          html += `
+            <tr>
+              <td>${displayDate}</td>
+              <td><strong>${emp}</strong></td>
+              <td>${type}</td>
+              <td style="color:${qtyColor}; font-weight:800">${qtySign}${l.delta}</td>
+            </tr>
+          `;
+        });
+      }
+      
+      document.getElementById('historyTbBody').innerHTML = html;
+      document.getElementById('historyModal').classList.add('show');
+    }
+
+    function closeHistoryModal() {
+      document.getElementById('historyModal').classList.remove('show');
+    }
+  </script>
+</body>
+</html>
