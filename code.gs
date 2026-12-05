@@ -1759,9 +1759,24 @@ function _formatSheetTime(raw) {
   return String(raw || '').trim();
 }
 
+function _normalizeDisplayTime(rawStr) {
+  const s = String(rawStr || '').trim();
+  if (!s) return '';
+  // รองรับรูปแบบ "14:32", "14:32:00", "9:05" → แปลงเป็น "HH:mm"
+  const m = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?/);
+  if (m) {
+    let h = parseInt(m[1], 10);
+    const min = m[2];
+    if (/pm$/i.test(s) && h < 12) h += 12;
+    if (/am$/i.test(s) && h === 12) h = 0;
+    return `${String(h).padStart(2, '0')}:${min}`;
+  }
+  return s;
+}
+
 function getBillRounds(dateStr) {
   try {
-    const tz = Session.getScriptTimeZone();
+    const tz = 'Asia/Bangkok';
     if (!dateStr) {
       dateStr = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy');
     }
@@ -1775,7 +1790,10 @@ function getBillRounds(dateStr) {
       };
     }
 
-    const data = sheet.getDataRange().getValues();
+    // ใช้ getDisplayValues() เพื่อให้ได้เวลาและวันที่ตรงกับที่แสดงจริงใน Sheet 100% (ไม่เพี้ยนจาก Timezone ของ Apps Script)
+    const range = sheet.getDataRange();
+    const data = range.getValues();
+    const disp = range.getDisplayValues();
     const rows = [];
     let totalProvincial = 0;
     let totalOnline = 0;
@@ -1783,21 +1801,19 @@ function getBillRounds(dateStr) {
     let maxRound = 0;
 
     for (let i = 1; i < data.length; i++) {
-      const rowDate = _formatSheetDate(data[i][0]);
+      const rowDate = (disp[i][0] || '').trim() || _formatSheetDate(data[i][0]);
       if (rowDate !== dateStr) continue;
 
       const roundNo = Number(data[i][1]) || (rows.length + 1);
       const provincial = Number(data[i][2]) || 0;
       const online = Number(data[i][3]) || 0;
       const billCount = Number(data[i][4]) || (provincial + online);
-      const timeStr = _formatSheetTime(data[i][5]);
-      const receiver = String(data[i][6] || '').trim();
-      const note = String(data[i][7] || '').trim();
-      const savedAt = data[i][8] instanceof Date
-        ? Utilities.formatDate(data[i][8], tz, 'dd/MM/yyyy HH:mm:ss')
-        : String(data[i][8] || '').trim();
-      const provDetail = String(data[i][9] || '').trim();
-      const onlineDetail = String(data[i][10] || '').trim();
+      const timeStr = _normalizeDisplayTime(disp[i][5]);
+      const receiver = String(disp[i][6] || '').trim();
+      const note = String(disp[i][7] || '').trim();
+      const savedAt = String(disp[i][8] || '').trim();
+      const provDetail = String(disp[i][9] || '').trim();
+      const onlineDetail = String(disp[i][10] || '').trim();
 
       totalProvincial += provincial;
       totalOnline += online;
@@ -1844,7 +1860,7 @@ function saveBillRound(payload, token) {
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(10000);
-    const tz = Session.getScriptTimeZone();
+    const tz = 'Asia/Bangkok';
     const now = new Date();
     const dateStr = (payload && payload.dateStr) ? String(payload.dateStr).trim() : Utilities.formatDate(now, tz, 'dd/MM/yyyy');
     const timeStr = (payload && payload.time) ? String(payload.time).trim() : Utilities.formatDate(now, tz, 'HH:mm');
@@ -2021,7 +2037,7 @@ function _loadUsersMap(forceRefresh) {
 function _appendUserLog(userName, role, action, device, detail) {
   try {
     const sheet = _getOrCreateUserLogSheet();
-    const tz = Session.getScriptTimeZone();
+    const tz = 'Asia/Bangkok';
     const nowStr = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm:ss');
     sheet.appendRow([
       "'" + nowStr,
