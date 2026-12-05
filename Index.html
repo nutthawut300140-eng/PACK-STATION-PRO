@@ -1687,6 +1687,133 @@
       color: var(--text);
       margin-top: 1px;
     }
+
+    /* ── USER BADGE & MANDATORY LOGIN OVERLAY ── */
+    .user-pill {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, .18);
+      border: 1px solid rgba(255, 255, 255, .32);
+      border-radius: 20px;
+      padding: 4px 11px;
+      color: #fff;
+      font-size: .78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .user-pill.show {
+      display: inline-flex;
+    }
+
+    .role-tag {
+      font-size: .64rem;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 10px;
+      background: #fbbf24;
+      color: #78350f;
+      text-transform: uppercase;
+    }
+
+    .role-tag.staff {
+      background: #bfdbfe;
+      color: #1e3a8a;
+    }
+
+    .login-ov {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, .72);
+      z-index: 9950;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(8px);
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .login-ov.show {
+      display: flex;
+    }
+
+    .login-card {
+      background: #fff;
+      border-radius: 24px;
+      width: min(360px, 100%);
+      padding: 24px 22px 22px;
+      text-align: center;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, .32);
+      animation: popIn .24s ease;
+      position: relative;
+    }
+
+    .login-top-tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .login-tool-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text-sub);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .82rem;
+      overflow: hidden;
+      padding: 0;
+    }
+
+    .login-user-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      justify-content: center;
+      margin: 12px 0 14px;
+      max-height: 112px;
+      overflow-y: auto;
+      padding: 2px;
+    }
+
+    .login-user-chip {
+      padding: 7px 14px;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: .86rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all .15s;
+    }
+
+    .login-user-chip.selected {
+      background: linear-gradient(135deg, var(--red-dark), var(--red));
+      border-color: var(--red-dark);
+      color: #fff;
+      box-shadow: 0 3px 10px var(--red-glow);
+    }
+
+    .login-step-lbl {
+      font-size: .74rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
   </style>
 </head>
 
@@ -1702,8 +1829,13 @@
             <div class="hero-sub" data-i18n="appSub">ระบบบันทึกรอบบิลและค้นหาสินค้า</div>
           </div>
           <div class="hero-right-icons">
-            <button class="icon-circle-btn" id="adminToggleBtn" onclick="onAdminBtnClick()" title="Admin / Guest">
-              <i class="fa-solid fa-lock" id="adminToggleIcon"></i>
+            <div class="user-pill" id="headerUserPill">
+              <i class="fa-solid fa-user-check"></i>
+              <span id="headerUserName">—</span>
+              <span class="role-tag" id="headerRoleTag">STAFF</span>
+            </div>
+            <button class="icon-circle-btn" id="logoutBtn" onclick="handleLogout()" title="ออกจากระบบ" style="display:none;">
+              <i class="fa-solid fa-right-from-bracket"></i>
             </button>
             <button class="icon-circle-btn" id="langToggleBtn" onclick="toggleLang()" title="เปลี่ยนภาษา">
               <span id="langFlagIcon" class="fi fi-mm" style="width:36px;height:36px;background-size:cover;display:block;"></span>
@@ -1727,7 +1859,7 @@
             <i class="fa-solid fa-magnifying-glass"></i>
             <span data-i18n="navSearch">ค้นหาสินค้า / ขนส่ง</span>
           </button>
-          <button class="nav-pill admin-only" onclick="openStock()">
+          <button class="nav-pill" onclick="openStock()">
             <i class="fa-solid fa-warehouse"></i>
             <span data-i18n="navStock">ดูสต็อก</span>
           </button>
@@ -1745,12 +1877,6 @@
 
     <!-- ==================== MAIN CONTENT ==================== -->
     <main class="main-container">
-
-      <!-- Guest Notice -->
-      <div class="guest-banner" id="guestBanner">
-        <span><i class="fa-solid fa-eye"></i> <span data-i18n="guestNotice">โหมดดูข้อมูลเท่านั้น (ใช้ปุ่มค้นหาได้ปกติ)</span></span>
-        <button class="guest-login-btn" onclick="openPinGuard()" data-i18n="guestLoginBtn">🔐 เข้าสู่ระบบ Admin</button>
-      </div>
 
       <!-- KPI Summary (4 Cards) -->
       <section class="kpi-grid">
@@ -1963,33 +2089,52 @@
     </div>
   </div>
 
-  <!-- ==================== PIN GUARD MODAL ==================== -->
-  <div class="modal-ov" id="pinGuard">
-    <div class="pin-card">
-      <div style="font-size:2.1rem;margin-bottom:6px;">🔐</div>
-      <div style="font-size:1.08rem;font-weight:800;color:var(--text);" data-i18n="pinTitle">Admin Access</div>
-      <div style="font-size:.8rem;color:var(--text-sub);margin-top:3px;" data-i18n="pinSub">ใส่ PIN เพื่อบันทึกข้อมูลในฐานะ Admin</div>
-      <div class="pin-dots" id="pinDots">
+  <!-- ==================== MANDATORY LOGIN OVERLAY (STAFF + PIN) ==================== -->
+  <div class="login-ov show" id="loginOverlay">
+    <div class="login-card">
+      <div class="login-top-tools">
+        <button type="button" class="login-tool-btn" id="loginRefreshBtn" onclick="fetchLoginUsers(true)" title="รีเฟรชรายชื่อจาก Sheet">
+          <i class="fa-solid fa-arrows-rotate"></i>
+        </button>
+        <button type="button" class="login-tool-btn" onclick="toggleLang()" title="เปลี่ยนภาษา">
+          <span id="loginLangFlag" class="fi fi-mm" style="width:32px;height:32px;background-size:cover;display:block;"></span>
+        </button>
+      </div>
+
+      <div style="font-size:1.8rem;margin-bottom:4px;">🔐</div>
+      <div style="font-size:1.12rem;font-weight:800;color:var(--text);" data-i18n="loginTitle">เข้าสู่ระบบพนักงาน</div>
+      <div style="font-size:.78rem;color:var(--text-sub);margin-top:2px;" data-i18n="loginSub">เลือกชื่อพนักงานและใส่ PIN 4 หลัก</div>
+
+      <div style="margin-top:12px;">
+        <div class="login-step-lbl" data-i18n="loginPickUser">1. เลือกชื่อพนักงาน</div>
+        <div class="login-user-grid" id="loginUserGrid">
+          <span style="font-size:.82rem;color:var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> กำลังโหลดรายชื่อ...</span>
+        </div>
+      </div>
+
+      <div class="login-step-lbl" data-i18n="loginEnterPin">2. ใส่รหัส PIN 4 หลัก</div>
+      <div class="pin-dots" id="pinDots" style="margin:10px 0 14px;">
         <div class="pin-dot" id="pd0"></div>
         <div class="pin-dot" id="pd1"></div>
         <div class="pin-dot" id="pd2"></div>
         <div class="pin-dot" id="pd3"></div>
       </div>
+
       <div class="pin-pad">
-        <button class="pin-btn" onclick="pinPress('1')">1</button>
-        <button class="pin-btn" onclick="pinPress('2')">2</button>
-        <button class="pin-btn" onclick="pinPress('3')">3</button>
-        <button class="pin-btn" onclick="pinPress('4')">4</button>
-        <button class="pin-btn" onclick="pinPress('5')">5</button>
-        <button class="pin-btn" onclick="pinPress('6')">6</button>
-        <button class="pin-btn" onclick="pinPress('7')">7</button>
-        <button class="pin-btn" onclick="pinPress('8')">8</button>
-        <button class="pin-btn" onclick="pinPress('9')">9</button>
-        <button class="pin-btn sub" onclick="pinClear()" data-i18n="pinClear">ลบ</button>
-        <button class="pin-btn" onclick="pinPress('0')">0</button>
-        <button class="pin-btn sub" onclick="pinSkip()" data-i18n="pinSkip">ข้าม</button>
+        <button type="button" class="pin-btn" onclick="pinPress('1')">1</button>
+        <button type="button" class="pin-btn" onclick="pinPress('2')">2</button>
+        <button type="button" class="pin-btn" onclick="pinPress('3')">3</button>
+        <button type="button" class="pin-btn" onclick="pinPress('4')">4</button>
+        <button type="button" class="pin-btn" onclick="pinPress('5')">5</button>
+        <button type="button" class="pin-btn" onclick="pinPress('6')">6</button>
+        <button type="button" class="pin-btn" onclick="pinPress('7')">7</button>
+        <button type="button" class="pin-btn" onclick="pinPress('8')">8</button>
+        <button type="button" class="pin-btn" onclick="pinPress('9')">9</button>
+        <button type="button" class="pin-btn sub" onclick="pinReset()" data-i18n="pinReset">ล้าง</button>
+        <button type="button" class="pin-btn" onclick="pinPress('0')">0</button>
+        <button type="button" class="pin-btn sub" onclick="pinBack()"><i class="fa-solid fa-delete-left"></i></button>
       </div>
-      <div id="pinErr" style="font-size:.78rem;color:var(--red);font-weight:700;min-height:18px;"></div>
+      <div id="pinErr" style="font-size:.8rem;color:var(--red);font-weight:700;min-height:20px;"></div>
     </div>
   </div>
 
@@ -2104,7 +2249,8 @@
 
     const DAYS_TH = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
     const MONTHS_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-    const TOKEN_KEY = 'psp_admin_token';
+    const TOKEN_KEY = 'psp_auth_token';
+    const LAST_LOGIN_USER_KEY = 'psp_last_login_user';
     const RECEIVER_KEY = 'psp_last_receiver';
     const RECEIVER_LIST_KEY = 'psp_receiver_list';
     const DEFAULT_STAFF = ['KHUN', 'AOY','MATAE'];
@@ -2116,8 +2262,11 @@
     const WORK_END_HOUR = 17;   // เวลาเลิกงาน (17:00)
 
     let currentLang = 'th';
-    let _isAdmin = false;
-    let _adminToken = '';
+    let _authToken = '';
+    let _currentUser = '';
+    let _currentRole = ''; // 'ADMIN' | 'STAFF'
+    let _loginUsers = [];
+    let _selectedLoginUser = '';
     let _pinBuffer = '';
     let _pinChecking = false;
     let _toastTimer = null;
@@ -2183,13 +2332,18 @@
         roundUnit: 'รอบ',
         footerTotal: 'รวมทั้งหมด',
         pinTitle: 'Admin Access',
-        pinSub: 'ใส่ PIN เพื่อบันทึกข้อมูลในฐานะ Admin',
-        pinClear: 'ลบ',
-        pinSkip: 'ข้าม',
+        loginTitle: 'เข้าสู่ระบบพนักงาน',
+        loginSub: 'เลือกชื่อพนักงานและใส่ PIN 4 หลัก',
+        loginPickUser: '1. เลือกชื่อพนักงาน',
+        loginEnterPin: '2. ใส่รหัส PIN 4 หลัก',
+        loginNeedUser: 'กรุณาเลือกชื่อพนักงานก่อนใส่ PIN',
+        pinReset: 'ล้าง',
         pinChecking: 'กำลังตรวจสอบ PIN...',
         pinWrong: '❌ PIN ไม่ถูกต้อง ลองใหม่อีกครั้ง',
-        pinLocked: '🔒 ใส่ PIN ผิดเกินกำหนด กรุณารอ 1 นาที',
-        sessionExpired: 'เซสชันหมดอายุ กรุณาใส่ PIN ใหม่',
+        pinLocked: '🔒 ใส่ PIN ผิดเกิน 5 ครั้ง กรุณารอ 1 นาที',
+        sessionExpired: 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่',
+        toastLogout: 'ออกจากระบบแล้ว',
+        toastLoginOk: 'ยินดีต้อนรับ {u} ✅',
         delTitle: 'ยืนยันการลบข้อมูล',
         delDesc: 'ต้องการลบรอบที่ {r} (จำนวน {c} บิล) ใช่หรือไม่?',
         btnCancel: 'ยกเลิก',
@@ -2271,13 +2425,18 @@
         roundUnit: 'ကြိမ်',
         footerTotal: 'စုစုပေါင်း',
         pinTitle: 'Admin Access',
-        pinSub: 'Admin အဖြစ် မှတ်တမ်းတင်ရန် PIN ထည့်ပါ',
-        pinClear: 'ဖျက်',
-        pinSkip: 'ကျော်',
+        loginTitle: 'ဝန်ထမ်း ဝင်ရောက်ရန်',
+        loginSub: 'ဝန်ထမ်းအမည်ရွေးပြီး PIN ၄ လုံး ထည့်ပါ',
+        loginPickUser: '၁. ဝန်ထမ်းအမည် ရွေးပါ',
+        loginEnterPin: '၂. PIN ၄ လုံး ထည့်ပါ',
+        loginNeedUser: 'PIN မထည့်မီ ဝန်ထမ်းအမည် ရွေးပါ',
+        pinReset: 'ရှင်း',
         pinChecking: 'PIN စစ်ဆေးနေသည်...',
         pinWrong: '❌ PIN မှားနေပါသည် ထပ်စမ်းပါ',
-        pinLocked: '🔒 PIN အကြိမ်များစွာ မှားနေပါသည် ၁ မိနစ်စောင့်ပါ',
-        sessionExpired: 'Session သက်တမ်းကုန်ပါပြီ PIN ပြန်ထည့်ပါ',
+        pinLocked: '🔒 PIN ၅ ကြိမ်မှားနေပါသည် ၁ မိနစ်စောင့်ပါ',
+        sessionExpired: 'Session သက်တမ်းကုန်ပါပြီ ပြန်ဝင်ပါ',
+        toastLogout: 'စနစ်မှ ထွက်ပြီးပါပြီ',
+        toastLoginOk: 'ကြိုဆိုပါတယ် {u} ✅',
         delTitle: 'ဖျက်ရန် အတည်ပြုပါ',
         delDesc: 'အကြိမ် {r} ({c} ဘေလ်) ကို ဖျက်မည်မှာ သေချာပါသလား?',
         btnCancel: 'မလုပ်တော့ပါ',
@@ -2315,8 +2474,13 @@
       }
     };
 
+    /* ── Safe Storage Helpers ── */
+    function _lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function _lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+    function _lsDel(k) { try { localStorage.removeItem(k); } catch (e) { } }
+
     /* ── Init ── */
-    window.onload = () => {
+    document.addEventListener('DOMContentLoaded', () => {
       const now = new Date();
       const pad = n => String(n).padStart(2, '0');
       const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
@@ -2326,18 +2490,16 @@
       document.getElementById('historyDateInput').value = todayIso;
 
       // Remember last receiver name
-      const savedReceiver = localStorage.getItem(RECEIVER_KEY) || DEFAULT_STAFF[0];
+      const savedReceiver = _lsGet(RECEIVER_KEY) || DEFAULT_STAFF[0];
       document.getElementById('billReceiverInput').value = savedReceiver;
       renderStaffChips();
       updateRoundSumBar();
 
       setCurrentTime(true);
       startLiveClock();
-      initPinGuard();
       applyLang();
-      loadBillRounds();
-      loadCustCarrierMap();
-    };
+      initAuth();
+    });
 
     /* ── Helpers ── */
     function _escHtml(str) {
@@ -2404,6 +2566,8 @@
 
       const flag = document.getElementById('langFlagIcon');
       if (flag) flag.className = currentLang === 'th' ? 'fi fi-mm' : 'fi fi-th';
+      const lFlag = document.getElementById('loginLangFlag');
+      if (lFlag) lFlag.className = currentLang === 'th' ? 'fi fi-mm' : 'fi fi-th';
 
       document.querySelectorAll('[data-i18n]').forEach(el => {
         const key = el.getAttribute('data-i18n');
@@ -2464,15 +2628,14 @@
       wrap.innerHTML = list.map(name => {
         const safeJs = name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
         const active = cur === name ? ' active' : '';
-        return `<button type="button" class="staff-chip form-lock${active}" ${_isAdmin ? '' : 'disabled'} onclick="pickStaffChip('${safeJs}')">${_escHtml(name)}</button>`;
+        return `<button type="button" class="staff-chip form-lock${active}" onclick="pickStaffChip('${safeJs}')">${_escHtml(name)}</button>`;
       }).join('');
     }
 
     function pickStaffChip(name) {
-      if (!_isAdmin) return;
       const inp = document.getElementById('billReceiverInput');
       if (inp) inp.value = name;
-      localStorage.setItem(RECEIVER_KEY, name);
+      _lsSet(RECEIVER_KEY, name);
       renderStaffChips();
     }
 
@@ -2504,7 +2667,6 @@
     }
 
     function openDetailModal(tab) {
-      if (!_isAdmin) { openPinGuard(); return; }
       document.getElementById('detailModalOv').classList.add('show');
       switchDetailTab(tab || 'prov');
     }
@@ -2634,10 +2796,6 @@
     }
 
     function handleSaveBill() {
-      if (!_isAdmin) {
-        openPinGuard();
-        return;
-      }
       const L = LANG[currentLang];
       const provEl = document.getElementById('provCountInput');
       const onlineEl = document.getElementById('onlineCountInput');
@@ -2699,7 +2857,7 @@
           btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> <span data-i18n="btnSave">${_escHtml(L.btnSave)}</span>`;
           handleAuthError(err);
         })
-        .saveBillRound({ dateStr, time, provincial, online, receiver, note, provDetail, onlineDetail }, _adminToken);
+        .saveBillRound({ dateStr, time, provincial, online, receiver, note, provDetail, onlineDetail }, _authToken);
     }
 
     /* ── Load & Render Bill Rounds ── */
@@ -2762,7 +2920,7 @@
         const onlineCell = item.online > 0
           ? `<span class="td-num-online">${item.online}</span>${item.onlineDetail ? `<div class="td-detail-sub">${_escHtml(item.onlineDetail)}</div>` : ''}`
           : `<span class="td-dash">—</span>`;
-        const delTd = _isAdmin
+        const delTd = _currentRole === 'ADMIN'
           ? `<td><button type="button" class="btn-del-sm" onclick="askDeleteRound(${item.rowIndex}, ${item.roundNo}, ${item.billCount})" title="${_escHtml(L.btnDelete)}"><i class="fa-solid fa-trash-can"></i></button></td>`
           : '';
         trHtml += `
@@ -2789,7 +2947,7 @@
                 <th style="color:#6d28d9;">${_escHtml(L.thOnline)}</th>
                 <th>${_escHtml(L.thTime)}</th>
                 <th>${_escHtml(L.thReceiver)}</th>
-                ${_isAdmin ? '<th></th>' : ''}
+                ${_currentRole === 'ADMIN' ? '<th></th>' : ''}
               </tr>
             </thead>
             <tbody>${trHtml}</tbody>
@@ -3042,9 +3200,9 @@
       });
     }
 
-    /* ── Delete Round ── */
+    /* ── Delete Round (Admin Only) ── */
     function askDeleteRound(rowIndex, roundNo, billCount) {
-      if (!_isAdmin) return;
+      if (_currentRole !== 'ADMIN') return;
       _pendingDeleteRow = rowIndex;
       const L = LANG[currentLang];
       document.getElementById('delConfirmDesc').textContent =
@@ -3058,7 +3216,7 @@
     }
 
     function confirmDeleteRound() {
-      if (!_pendingDeleteRow) return;
+      if (!_pendingDeleteRow || _currentRole !== 'ADMIN') return;
       const rowIdx = _pendingDeleteRow;
       closeDeleteModal();
       const L = LANG[currentLang];
@@ -3070,10 +3228,10 @@
         .withFailureHandler(err => {
           handleAuthError(err);
         })
-        .deleteBillRound(rowIdx, _adminToken);
+        .deleteBillRound(rowIdx, _authToken);
     }
 
-    /* ── PIN Guard (Server-Side Auth & Access Log) ── */
+    /* ── Mandatory Staff Login & Role-Based Access ── */
     function getDeviceInfo() {
       const ua = navigator.userAgent || '';
       if (/iPhone|iPad|iPod/i.test(ua)) return 'Mobile (iOS)';
@@ -3085,91 +3243,124 @@
       const L = LANG[currentLang];
       const msg = (err && err.message) ? err.message : 'Error';
       if (msg.includes('UNAUTHORIZED')) {
-        localStorage.removeItem(TOKEN_KEY);
-        _adminToken = '';
-        _isAdmin = false;
-        applyAdminState();
+        _lsDel(TOKEN_KEY);
+        _authToken = '';
+        _currentUser = '';
+        _currentRole = '';
+        applyRoleUI();
         showToast(L.sessionExpired, 'error', 2800);
-        openPinGuard();
+        showLoginOverlay();
       } else {
         showToast(msg, 'error', 3200);
       }
     }
 
-    function initPinGuard() {
-      // ล้าง key เก่าที่ไม่ปลอดภัยออก (ถ้าเคยมีค้างในเครื่อง)
-      localStorage.removeItem('psp_admin_ok');
-      const savedToken = localStorage.getItem(TOKEN_KEY) || '';
-      _isAdmin = false;
-      _adminToken = '';
-      applyAdminState();
-
+    function initAuth() {
+      const savedToken = _lsGet(TOKEN_KEY) || '';
       if (!savedToken) {
-        openPinGuard();
+        showLoginOverlay();
         return;
       }
 
-      // ตรวจสอบ Session Token กับ Server ทุกครั้งที่เปิดเว็บ
+      const errEl = document.getElementById('pinErr');
+      if (errEl) { errEl.style.color = 'var(--text-sub)'; errEl.textContent = LANG[currentLang].pinChecking; }
+
       google.script.run
         .withSuccessHandler(res => {
-          if (res && res.ok) {
-            _adminToken = savedToken;
-            _isAdmin = true;
-            applyAdminState();
+          if (res && res.ok && res.user) {
+            _authToken = savedToken;
+            _currentUser = res.user;
+            _currentRole = res.role || 'STAFF';
+            onLoginReady();
           } else {
-            localStorage.removeItem(TOKEN_KEY);
-            openPinGuard();
+            _lsDel(TOKEN_KEY);
+            showLoginOverlay();
           }
         })
         .withFailureHandler(() => {
-          openPinGuard();
+          showLoginOverlay();
         })
-        .validateAdminSession(savedToken);
+        .validateSession(savedToken);
     }
 
-    function openPinGuard() {
+    function showLoginOverlay() {
       _pinBuffer = '';
       _pinChecking = false;
       updatePinDots();
-      document.getElementById('pinErr').textContent = '';
-      document.getElementById('pinGuard').classList.add('show');
+      const errEl = document.getElementById('pinErr');
+      if (errEl) errEl.textContent = '';
+      document.getElementById('loginOverlay').classList.add('show');
+      fetchLoginUsers(false);
     }
 
-    function onAdminBtnClick() {
-      const L = LANG[currentLang];
-      if (_isAdmin) {
-        const oldToken = _adminToken;
-        localStorage.removeItem(TOKEN_KEY);
-        _adminToken = '';
-        _isAdmin = false;
-        applyAdminState();
-        showToast(L.toastLogout, 'success', 1800);
-        google.script.run.logoutAdminSession(oldToken, getDeviceInfo());
-      } else {
-        openPinGuard();
+    function fetchLoginUsers(forceRefresh) {
+      const refIco = document.querySelector('#loginRefreshBtn i');
+      if (refIco) refIco.classList.add('fa-spin');
+      google.script.run
+        .withSuccessHandler(res => {
+          if (refIco) refIco.classList.remove('fa-spin');
+          _loginUsers = (res && res.users) ? res.users : [];
+          const lastUser = _lsGet(LAST_LOGIN_USER_KEY) || '';
+          if (lastUser && _loginUsers.some(u => u.name === lastUser)) {
+            _selectedLoginUser = lastUser;
+          } else if (_loginUsers.length > 0 && !_loginUsers.some(u => u.name === _selectedLoginUser)) {
+            _selectedLoginUser = _loginUsers[0].name;
+          }
+          renderLoginUsers();
+        })
+        .withFailureHandler(() => {
+          if (refIco) refIco.classList.remove('fa-spin');
+          const grid = document.getElementById('loginUserGrid');
+          if (grid) grid.innerHTML = '<span style="font-size:.8rem;color:var(--red);">⚠️ โหลดรายชื่อไม่สำเร็จ กดปุ่มรีเฟรชด้านบน</span>';
+        })
+        .getLoginUsers(Boolean(forceRefresh));
+    }
+
+    function renderLoginUsers() {
+      const grid = document.getElementById('loginUserGrid');
+      if (!grid) return;
+      if (!_loginUsers.length) {
+        grid.innerHTML = '<span style="font-size:.8rem;color:var(--text-muted);">ยังไม่มีรายชื่อในแท็บ User</span>';
+        return;
       }
+      grid.innerHTML = _loginUsers.map(u => {
+        const safeJs = u.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const sel = _selectedLoginUser === u.name ? ' selected' : '';
+        return `<button type="button" class="login-user-chip${sel}" onclick="selectLoginUser('${safeJs}')"><i class="fa-solid fa-user" style="font-size:.74rem;"></i> ${_escHtml(u.name)}</button>`;
+      }).join('');
+    }
+
+    function selectLoginUser(name) {
+      if (_pinChecking) return;
+      _selectedLoginUser = name;
+      _pinBuffer = '';
+      updatePinDots();
+      document.getElementById('pinErr').textContent = '';
+      renderLoginUsers();
     }
 
     function pinPress(n) {
       if (_pinChecking || _pinBuffer.length >= 4) return;
+      if (!_selectedLoginUser) {
+        document.getElementById('pinErr').textContent = LANG[currentLang].loginNeedUser;
+        return;
+      }
       _pinBuffer += n;
       updatePinDots();
-      if (_pinBuffer.length === 4) setTimeout(checkPin, 110);
+      if (_pinBuffer.length === 4) setTimeout(submitLoginPin, 100);
     }
 
-    function pinClear() {
+    function pinBack() {
       if (_pinChecking) return;
       _pinBuffer = _pinBuffer.slice(0, -1);
       updatePinDots();
     }
 
-    function pinSkip() {
+    function pinReset() {
       if (_pinChecking) return;
-      document.getElementById('pinGuard').classList.remove('show');
-      _isAdmin = false;
-      _adminToken = '';
-      applyAdminState();
-      google.script.run.logGuestAccess(getDeviceInfo());
+      _pinBuffer = '';
+      updatePinDots();
+      document.getElementById('pinErr').textContent = '';
     }
 
     function updatePinDots() {
@@ -3179,10 +3370,13 @@
       }
     }
 
-    function checkPin() {
+    function submitLoginPin() {
       const L = LANG[currentLang];
-      const pinToCheck = _pinBuffer;
+      const user = _selectedLoginUser;
+      const pin = _pinBuffer;
+      const dev = getDeviceInfo();
       _pinChecking = true;
+
       const errEl = document.getElementById('pinErr');
       errEl.style.color = 'var(--text-sub)';
       errEl.textContent = L.pinChecking;
@@ -3192,43 +3386,87 @@
           _pinChecking = false;
           errEl.style.color = 'var(--red)';
           if (res && res.ok && res.token) {
-            _adminToken = res.token;
-            _isAdmin = true;
-            localStorage.setItem(TOKEN_KEY, res.token);
-            document.getElementById('pinGuard').classList.remove('show');
+            _authToken = res.token;
+            _currentUser = res.user;
+            _currentRole = res.role || 'STAFF';
+            _lsSet(TOKEN_KEY, res.token);
+            _lsSet(LAST_LOGIN_USER_KEY, res.user);
             errEl.textContent = '';
-            applyAdminState();
-            showToast(L.toastLoginOk, 'success', 1800);
+            onLoginReady();
+            showToast(L.toastLoginOk.replace('{u}', res.user), 'success', 2000);
+            // บันทึก Log เข้าสู่ระบบแบบเบื้องหลัง ไม่หน่วงหน้าจอ
+            google.script.run.logUserActivity(res.user, res.role, 'เข้าสู่ระบบสำเร็จ', dev, 'Session: ' + res.token.slice(0, 8));
           } else {
-            errEl.textContent = (res && res.locked) ? L.pinLocked : L.pinWrong;
+            const isLocked = Boolean(res && res.locked);
+            errEl.textContent = isLocked ? L.pinLocked : L.pinWrong;
             _pinBuffer = '';
             updatePinDots();
+            if (isLocked) {
+              google.script.run.logUserActivity(user, 'BLOCKED', 'ล็อกชั่วคราว', dev, 'ใส่ PIN ผิดเกิน 5 ครั้ง');
+            } else {
+              google.script.run.logUserActivity(user, 'DENIED', 'PIN ไม่ถูกต้อง', dev, 'ครั้งที่ ' + (res && res.failCount ? res.failCount : 1) + '/5');
+            }
           }
         })
-        .withFailureHandler(() => {
+        .withFailureHandler(err => {
           _pinChecking = false;
           errEl.style.color = 'var(--red)';
-          errEl.textContent = L.pinWrong;
+          errEl.textContent = (err && err.message) ? ('⚠️ ' + err.message) : L.pinWrong;
           _pinBuffer = '';
           updatePinDots();
         })
-        .verifyAdminPin(pinToCheck, getDeviceInfo());
+        .loginWithPin(user, pin);
     }
 
-    function applyAdminState() {
+    function onLoginReady() {
+      document.getElementById('loginOverlay').classList.remove('show');
+      // เติมชื่อผู้รับ-ส่งเอกสารเป็นชื่อพนักงานที่ล็อกอินให้อัตโนมัติ
+      const recEl = document.getElementById('billReceiverInput');
+      if (recEl && _currentUser) {
+        recEl.value = _currentUser;
+        rememberStaffName(_currentUser);
+      }
+      applyRoleUI();
+      loadBillRounds();
+    }
+
+    function applyRoleUI() {
+      const isAdmin = _currentRole === 'ADMIN';
       document.querySelectorAll('.admin-only').forEach(el => {
-        el.style.display = _isAdmin ? '' : 'none';
+        el.style.display = isAdmin ? '' : 'none';
       });
-      document.querySelectorAll('.form-lock').forEach(el => {
-        el.disabled = !_isAdmin;
-      });
-      const gb = document.getElementById('guestBanner');
-      if (gb) gb.classList.toggle('show', !_isAdmin);
-
-      const ico = document.getElementById('adminToggleIcon');
-      if (ico) ico.className = _isAdmin ? 'fa-solid fa-lock-open' : 'fa-solid fa-lock';
-
+      const pill = document.getElementById('headerUserPill');
+      const nameEl = document.getElementById('headerUserName');
+      const roleEl = document.getElementById('headerRoleTag');
+      const logoutBtn = document.getElementById('logoutBtn');
+      if (pill && _currentUser) {
+        pill.classList.add('show');
+        if (nameEl) nameEl.textContent = _currentUser;
+        if (roleEl) {
+          roleEl.textContent = isAdmin ? 'ADMIN' : 'STAFF';
+          roleEl.classList.toggle('staff', !isAdmin);
+        }
+        if (logoutBtn) logoutBtn.style.display = 'flex';
+      } else {
+        if (pill) pill.classList.remove('show');
+        if (logoutBtn) logoutBtn.style.display = 'none';
+      }
       if (_currentRoundsData) renderBillRounds(_currentRoundsData);
+    }
+
+    function handleLogout() {
+      const L = LANG[currentLang];
+      const oldToken = _authToken;
+      _lsDel(TOKEN_KEY);
+      _authToken = '';
+      _currentUser = '';
+      _currentRole = '';
+      applyRoleUI();
+      showToast(L.toastLogout, 'success', 1800);
+      showLoginOverlay();
+      if (oldToken) {
+        google.script.run.logoutSession(oldToken, getDeviceInfo());
+      }
     }
 
     /* ── Lookup Search Modal (Product Warehouse & Carrier Code) ── */

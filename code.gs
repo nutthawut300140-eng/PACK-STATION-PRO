@@ -1840,7 +1840,7 @@ function getBillRounds(dateStr) {
 }
 
 function saveBillRound(payload, token) {
-  _requireAdminToken(token);
+  _requireAuthToken(token);
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(10000);
@@ -1926,7 +1926,7 @@ function deleteBillRound(rowIndex, token) {
       throw new Error('ไม่พบแถวข้อมูลที่ต้องการลบ');
     }
     sheet.deleteRow(idx);
-    _appendUserAccessLog('ลบรอบบิล', sess.user, 'ADMIN', '-', 'ลบแถวที่ ' + idx);
+    _appendUserLog(sess.user, sess.role, 'ลบรอบบิล', '-', 'ลบแถวที่ ' + idx);
     return { success: true };
   } catch (e) {
     throw new Error('ลบข้อมูลไม่สำเร็จ: ' + e.message);
@@ -1937,154 +1937,194 @@ function deleteBillRound(rowIndex, token) {
 
 
 // ============================================================
-// 🔐 ระบบความปลอดภัย (Server-Side PIN Auth + Session Token)
-// และบันทึกประวัติการเข้าถึงลง Google Sheet แท็บ "user"
+// 🔐 ระบบจัดการผู้ใช้งาน & เข้าสู่ระบบ (แท็บ User + UserLog ในไฟล์หลัก)
+// โครงสร้างแท็บ "User":
+//   A(1)=ชื่อพนักงาน  B(2)=PIN (4 หลัก)  C(3)=สิทธิ์ (ADMIN/STAFF)  D(4)=สถานะ (ใช้งาน/ปิดใช้งาน)
+// โครงสร้างแท็บ "UserLog":
+//   A(1)=วัน-เวลา  B(2)=ชื่อพนักงาน  C(3)=สิทธิ์  D(4)=การกระทำ  E(5)=อุปกรณ์  F(6)=รายละเอียด
 // ============================================================
-const USER_LOG_SHEET_ID = '1Z7oAImwBQqsn1IQSPTwWUB8shgzWaJaIHO2Nyfmpy8g';
-const USER_LOG_TAB_NAME = 'user';
-const USER_LOG_TAB_GID  = 2041287499;
-const ADMIN_SESSION_TTL = 21600; // อายุ Session 6 ชั่วโมง (วินาที)
+const USER_TAB_NAME     = 'User';
+const USER_LOG_TAB_NAME = 'UserLog';
+const USER_CACHE_KEY    = 'psp_users_v1';
+const USER_CACHE_TTL    = 300;   // แคชรายชื่อผู้ใช้ 5 นาที (โหลดเร็วมาก)
+const SESSION_TTL       = 21600; // อายุ Session 6 ชั่วโมง
 
-// 📌 แก้ไข/เพิ่มรหัส PIN Admin ได้ที่นี่เท่านั้น (ซ่อนฝั่ง Server 100%)
-const ADMIN_PIN_USERS = {
-  '1234': 'Admin 1',
-  '5678': 'Admin 2'
-};
-
-function _getOrCreateUserLogSheet() {
-  let ss;
-  try {
-    ss = SpreadsheetApp.openById(USER_LOG_SHEET_ID);
-  } catch (e) {
-    ss = SpreadsheetApp.getActiveSpreadsheet();
-  }
-  if (!ss) return null;
-
-  let sheet = ss.getSheetByName(USER_LOG_TAB_NAME);
+function _getOrCreateUserSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(USER_TAB_NAME);
   if (!sheet) {
-    sheet = ss.getSheets().find(s => s.getSheetId() === USER_LOG_TAB_GID || s.getName().toLowerCase() === 'user') || null;
+    sheet = ss.getSheets().find(s => s.getName().toLowerCase() === 'user') || null;
   }
-  if (!sheet) {
-    sheet = ss.insertSheet(USER_LOG_TAB_NAME);
-  }
+  if (!sheet) sheet = ss.insertSheet(USER_TAB_NAME);
 
   if (sheet.getLastRow() === 0) {
-    const hdr = sheet.getRange(1, 1, 1, 7);
-    hdr.setValues([[
-      'วัน-เวลา',
-      'สถานะ',
-      'ผู้ใช้งาน',
-      'สิทธิ์',
-      'อีเมล Google',
-      'อุปกรณ์',
-      'รายละเอียด / Session'
-    ]]);
-    hdr.setFontWeight('bold');
-    hdr.setBackground('#eff6ff');
-    hdr.setFontColor('#1e3a8a');
+    sheet.getRange(1, 1, 1, 4).setValues([['ชื่อพนักงาน', 'PIN', 'สิทธิ์', 'สถานะ']])
+      .setFontWeight('bold').setBackground('#fef2f2').setFontColor('#991b1b');
+    sheet.setFrozenRows(1);
+
+    // ข้อมูลพนักงานตั้งต้น (แก้ไข/เพิ่ม/เปลี่ยน PIN ใน Google Sheet แท็บ User ได้เลย)
+    const defaults = [
+      ['KHUN',  '1234', 'ADMIN', 'ใช้งาน'],
+      ['AOY',   '2222', 'STAFF', 'ใช้งาน'],
+      ['MATAE', '3333', 'STAFF', 'ใช้งาน']
+    ];
+    sheet.getRange(2, 2, defaults.length, 1).setNumberFormat('@');
+    sheet.getRange(2, 1, defaults.length, 4).setValues(defaults);
+  }
+  return sheet;
+}
+
+function _getOrCreateUserLogSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(USER_LOG_TAB_NAME);
+  if (!sheet) sheet = ss.insertSheet(USER_LOG_TAB_NAME);
+
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, 6).setValues([[
+      'วัน-เวลา', 'ชื่อพนักงาน', 'สิทธิ์', 'การกระทำ', 'อุปกรณ์', 'รายละเอียด'
+    ]]).setFontWeight('bold').setBackground('#eff6ff').setFontColor('#1e3a8a');
     sheet.setFrozenRows(1);
   }
   return sheet;
 }
 
-function _appendUserAccessLog(status, userName, role, device, detail) {
+function _loadUsersMap(forceRefresh) {
+  const cache = CacheService.getScriptCache();
+  if (!forceRefresh) {
+    try {
+      const cached = cache.get(USER_CACHE_KEY);
+      if (cached) return JSON.parse(cached);
+    } catch (e) { }
+  }
+
+  const sheet = _getOrCreateUserSheet();
+  const data = sheet.getDataRange().getDisplayValues();
+  const users = [];
+
+  for (let i = 1; i < data.length; i++) {
+    const name = String(data[i][0] || '').trim();
+    const pin = String(data[i][1] || '').trim();
+    const roleRaw = String(data[i][2] || 'STAFF').trim().toUpperCase();
+    const role = roleRaw === 'ADMIN' ? 'ADMIN' : 'STAFF';
+    const status = String(data[i][3] || 'ใช้งาน').trim();
+    if (!name || !pin) continue;
+    if (status === 'ปิดใช้งาน' || status.toUpperCase() === 'INACTIVE' || status.toUpperCase() === 'OFF') continue;
+    users.push({ name, pin, role });
+  }
+
+  try {
+    cache.put(USER_CACHE_KEY, JSON.stringify(users), USER_CACHE_TTL);
+  } catch (e) { }
+  return users;
+}
+
+function _appendUserLog(userName, role, action, device, detail) {
   try {
     const sheet = _getOrCreateUserLogSheet();
-    if (!sheet) return;
     const tz = Session.getScriptTimeZone();
     const nowStr = Utilities.formatDate(new Date(), tz, 'dd/MM/yyyy HH:mm:ss');
-    let email = '-';
-    try {
-      const e = Session.getActiveUser().getEmail();
-      if (e) email = e;
-    } catch (_) { }
-
-    const targetRow = sheet.getLastRow() + 1;
-    sheet.getRange(targetRow, 1, 1, 1).setNumberFormat('@');
-    sheet.getRange(targetRow, 1, 1, 7).setValues([[
-      nowStr,
-      String(status || '-'),
+    sheet.appendRow([
+      "'" + nowStr,
       String(userName || '-'),
       String(role || '-'),
-      email,
+      String(action || '-'),
       String(device || '-'),
       String(detail || '-')
-    ]]);
+    ]);
   } catch (e) {
     Logger.log('UserLog Error: ' + e.message);
   }
 }
 
-function _getSessionFromToken(token) {
+function _getSession(token) {
   const clean = String(token || '').trim();
   if (!clean) return null;
   try {
     const raw = CacheService.getScriptCache().get('psp_sess_' + clean);
-    if (!raw) return null;
-    return JSON.parse(raw);
+    return raw ? JSON.parse(raw) : null;
   } catch (e) {
     return null;
   }
 }
 
-function _requireAdminToken(token) {
-  const sess = _getSessionFromToken(token);
-  if (!sess || sess.role !== 'ADMIN') {
-    throw new Error('UNAUTHORIZED: เซสชันหมดอายุหรือไม่มีสิทธิ์ Admin กรุณาใส่ PIN ใหม่');
+function _requireAuthToken(token) {
+  const sess = _getSession(token);
+  if (!sess || !sess.user) {
+    throw new Error('UNAUTHORIZED: เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่');
   }
   return sess;
 }
 
-function verifyAdminPin(pin, deviceInfo) {
+function _requireAdminToken(token) {
+  const sess = _requireAuthToken(token);
+  if (sess.role !== 'ADMIN') {
+    throw new Error('FORBIDDEN: เฉพาะ Admin เท่านั้นที่ทำรายการนี้ได้');
+  }
+  return sess;
+}
+
+// ส่งเฉพาะรายชื่อพนักงานไปแสดงให้เลือก (ไม่ส่ง PIN ไปฝั่งหน้าเว็บเด็ดขาด!)
+function getLoginUsers(forceRefresh) {
+  const users = _loadUsersMap(Boolean(forceRefresh));
+  return {
+    users: users.map(u => ({ name: u.name, role: u.role }))
+  };
+}
+
+// ตรวจสอบ ชื่อพนักงาน + PIN 4 หลัก (เร็วมากเพราะใช้ CacheService ไม่เขียน Sheet ตอนตรวจ)
+function loginWithPin(userName, pin) {
   const cache = CacheService.getScriptCache();
-  const failKey = 'psp_pin_fails';
+  const cleanName = String(userName || '').trim();
+  const cleanPin = String(pin || '').trim();
+  const failKey = 'psp_fail_' + cleanName.toLowerCase();
   const failCount = Number(cache.get(failKey) || 0);
-  const device = String(deviceInfo || 'Unknown').slice(0, 80);
 
   if (failCount >= 5) {
-    _appendUserAccessLog('ล็อกชั่วคราว', 'Unknown', 'BLOCKED', device, 'ใส่ PIN ผิดเกิน 5 ครั้ง');
     return { ok: false, locked: true, error: 'LOCKED' };
   }
 
-  const cleanPin = String(pin || '').trim();
-  const userName = ADMIN_PIN_USERS[cleanPin];
+  let users = _loadUsersMap(false);
+  let found = users.find(u => u.name === cleanName && u.pin === cleanPin);
 
-  if (!userName) {
+  // ถ้าไม่เจอ ลองรีเฟรชจาก Sheet 1 ครั้งเผื่อเพิ่งเปลี่ยน PIN ใหม่ใน Sheet
+  if (!found) {
+    users = _loadUsersMap(true);
+    found = users.find(u => u.name === cleanName && u.pin === cleanPin);
+  }
+
+  if (!found) {
     const nextFails = failCount + 1;
     cache.put(failKey, String(nextFails), 60);
-    _appendUserAccessLog('PIN ไม่ถูกต้อง', 'Unknown', 'DENIED', device, 'ครั้งที่ ' + nextFails + '/5');
-    return { ok: false, locked: nextFails >= 5, remaining: Math.max(0, 5 - nextFails), error: 'INVALID_PIN' };
+    return { ok: false, locked: nextFails >= 5, failCount: nextFails, error: 'INVALID_PIN' };
   }
 
   cache.remove(failKey);
   const token = Utilities.getUuid();
-  const sessObj = { user: userName, role: 'ADMIN', loginAt: new Date().toISOString() };
-  cache.put('psp_sess_' + token, JSON.stringify(sessObj), ADMIN_SESSION_TTL);
+  const sessObj = { user: found.name, role: found.role, loginAt: new Date().toISOString() };
+  cache.put('psp_sess_' + token, JSON.stringify(sessObj), SESSION_TTL);
 
-  _appendUserAccessLog('เข้าสู่ระบบสำเร็จ', userName, 'ADMIN', device, 'Session: ' + token.slice(0, 8));
-  return { ok: true, token, user: userName };
+  return { ok: true, token, user: found.name, role: found.role };
 }
 
-function validateAdminSession(token) {
-  const sess = _getSessionFromToken(token);
+function validateSession(token) {
+  const sess = _getSession(token);
   if (!sess) return { ok: false };
-  return { ok: true, user: sess.user };
+  return { ok: true, user: sess.user, role: sess.role };
 }
 
-function logoutAdminSession(token, deviceInfo) {
+function logoutSession(token, deviceInfo) {
   const clean = String(token || '').trim();
-  const device = String(deviceInfo || 'Unknown').slice(0, 80);
-  const sess = _getSessionFromToken(clean);
-  if (clean) {
-    CacheService.getScriptCache().remove('psp_sess_' + clean);
+  const sess = _getSession(clean);
+  if (clean) CacheService.getScriptCache().remove('psp_sess_' + clean);
+  if (sess) {
+    _appendUserLog(sess.user, sess.role, 'ออกจากระบบ', String(deviceInfo || '-').slice(0, 60), 'Session: ' + clean.slice(0, 8));
   }
-  _appendUserAccessLog('ออกจากระบบ', sess ? sess.user : 'Admin', 'ADMIN', device, clean ? ('Session: ' + clean.slice(0, 8)) : '-');
   return { ok: true };
 }
 
-function logGuestAccess(deviceInfo) {
-  const device = String(deviceInfo || 'Unknown').slice(0, 80);
-  _appendUserAccessLog('เข้าใช้งาน Guest', 'Guest', 'GUEST', device, 'ดูข้อมูลและค้นหาสินค้า');
+// บันทึก Log เข้า-ออก แบบเบื้องหลัง (ไม่หน่วงตอนเข้าสู่ระบบ)
+function logUserActivity(userName, role, action, deviceInfo, detail) {
+  _appendUserLog(userName, role, action, String(deviceInfo || '-').slice(0, 60), detail);
   return { ok: true };
 }
 
