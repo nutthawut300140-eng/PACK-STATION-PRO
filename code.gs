@@ -971,6 +971,69 @@ function saveStockData(payload) {
 }
 
 
+
+// ============================================================
+// 🧪 ข้อมูลตัวอย่างสำหรับทดสอบระบบ (รันจาก Apps Script Editor ได้เลย)
+//   1. กดรัน seedTestBillRounds()  → สร้างข้อมูลตัวอย่างวันนี้ (8 รอบ) + เมื่อวาน (5 รอบ)
+//   2. กดรัน clearTestBillRounds() → ลบเฉพาะแถวทดสอบ [TEST] ออกก่อนใช้งานจริง
+// ============================================================
+function seedTestBillRounds() {
+  const sheet = _getOrCreateBillSheet();
+  const tz = Session.getScriptTimeZone();
+  const now = new Date();
+  const todayStr = Utilities.formatDate(now, tz, 'dd/MM/yyyy');
+  const yestDate = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const yestStr = Utilities.formatDate(yestDate, tz, 'dd/MM/yyyy');
+  const savedAt = Utilities.formatDate(now, tz, 'dd/MM/yyyy HH:mm:ss');
+
+  const sampleRows = [
+    // ── ข้อมูลตัวอย่าง "เมื่อวาน" (5 รอบ — ไว้ทดสอบเลือกวันที่ย้อนหลัง) ──
+    [yestStr, 1, 0,  4,  4,  '08:05', 'Aew', '[TEST] รอบเช้าออนไลน์',      savedAt, '',                         'EMS: 1, Shopee: 2, Lazada: 1'],
+    [yestStr, 2, 7,  0,  7,  '10:20', 'Aew', '[TEST]',                     savedAt, 'สาย 2: 3, สาย 3: 4',        ''],
+    [yestStr, 3, 12, 2,  14, '13:10', 'ปอ',  '[TEST] รอบบ่ายพีค',          savedAt, 'สาย 2: 4, สาย 4: 5, สาย 5: 3', 'Shopee: 2'],
+    [yestStr, 4, 6,  0,  6,  '15:05', 'ปอ',  '[TEST]',                     savedAt, 'สาย 3: 2, สาย 5: 4',        ''],
+    [yestStr, 5, 3,  1,  4,  '16:25', 'Aew', '[TEST] รอบปิดวัน',           savedAt, 'สาย 2: 3',                 'EMS: 1'],
+
+    // ── ข้อมูลตัวอย่าง "วันนี้" (8 รอบ — เห็นเส้นกราฟ + จุดพีคชัดเจน) ──
+    [todayStr, 1, 0,  5,  5,  '08:00', 'Aew', '[TEST] เปิดเช้าออนไลน์',    savedAt, '',                            'EMS: 2, Shopee: 2, Lazada: 1'],
+    [todayStr, 2, 0,  3,  3,  '09:15', 'Aew', '[TEST]',                    savedAt, '',                            'Shopee: 2, TikTok: 1'],
+    [todayStr, 3, 9,  0,  9,  '10:30', 'Aew', '[TEST] บิลต่างจังหวัดรอบแรก', savedAt, 'สาย 2: 4, สาย 3: 5',          ''],
+    [todayStr, 4, 6,  2,  8,  '11:45', 'ปอ',  '[TEST] มาคู่ทั้ง 2 แบบ',    savedAt, 'สาย 4: 4, สาย 5: 2',          'EMS: 1, Lazada: 1'],
+    [todayStr, 5, 15, 3,  18, '13:15', 'Aew', '[TEST] รอบพีคหลังพักเที่ยง', savedAt, 'สาย 2: 5, สาย 3: 4, สาย 4: 3, สาย 5: 3', 'EMS: 1, Shopee: 2'],
+    [todayStr, 6, 8,  0,  8,  '14:30', 'ปอ',  '[TEST]',                    savedAt, 'สาย 2: 3, สาย 5: 5',          ''],
+    [todayStr, 7, 5,  4,  9,  '15:20', 'ปอ',  '[TEST] รอบบิลด่วน',         savedAt, 'สาย 3: 3, สาย 4: 2',          'Shopee: 2, Lazada: 1, TikTok: 1'],
+    [todayStr, 8, 4,  0,  4,  '16:15', 'Aew', '[TEST] รอบสุดท้าย',         savedAt, 'สาย 2: 2, สาย 5: 2',          '']
+  ];
+
+  const startRow = sheet.getLastRow() + 1;
+  sheet.getRange(startRow, 1, sampleRows.length, 1).setNumberFormat('@');
+  sheet.getRange(startRow, 6, sampleRows.length, 1).setNumberFormat('@');
+  sheet.getRange(startRow, 9, sampleRows.length, 1).setNumberFormat('@');
+  sheet.getRange(startRow, 1, sampleRows.length, 11).setValues(sampleRows);
+
+  Logger.log('✅ เพิ่มข้อมูลตัวอย่างสำเร็จ ' + sampleRows.length + ' แถว (เมื่อวาน ' + yestStr + ' 5 รอบ, วันนี้ ' + todayStr + ' 8 รอบ)');
+  return { success: true, added: sampleRows.length, today: todayStr, yesterday: yestStr };
+}
+
+function clearTestBillRounds() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BILL_SHEET_NAME);
+  if (!sheet || sheet.getLastRow() < 2) return { deleted: 0 };
+
+  const data = sheet.getDataRange().getValues();
+  let deleted = 0;
+  // ลบจากล่างขึ้นบนเพื่อไม่ให้ index แถวเลื่อน
+  for (let i = data.length - 1; i >= 1; i--) {
+    const note = String(data[i][7] || '');
+    if (note.includes('[TEST]')) {
+      sheet.deleteRow(i + 1);
+      deleted++;
+    }
+  }
+  Logger.log('🧹 ลบข้อมูลทดสอบ [TEST] ออกแล้ว ' + deleted + ' แถว');
+  return { success: true, deleted };
+}
+
+
 // ── Presets สำหรับอัปเดต คำอธิบายสินค้า และ หมวดหมู่ อัตโนมัติในชีต StockItems ──
 const STOCK_ITEM_PRESETS = {
   'PKB19-030052': { desc: 'กล่องลูกฟูกฝาชน Size30x52x20 cm 5ชั้น (NO.19)', category: '1. กล่องฝาชนลูกฟูก' },
@@ -1639,6 +1702,69 @@ function saveBatchStockData(itemsList) {
 }
 
 
+
+// ============================================================
+// 🧪 ข้อมูลตัวอย่างสำหรับทดสอบระบบ (รันจาก Apps Script Editor ได้เลย)
+//   1. กดรัน seedTestBillRounds()  → สร้างข้อมูลตัวอย่างวันนี้ (8 รอบ) + เมื่อวาน (5 รอบ)
+//   2. กดรัน clearTestBillRounds() → ลบเฉพาะแถวทดสอบ [TEST] ออกก่อนใช้งานจริง
+// ============================================================
+function seedTestBillRounds() {
+  const sheet = _getOrCreateBillSheet();
+  const tz = Session.getScriptTimeZone();
+  const now = new Date();
+  const todayStr = Utilities.formatDate(now, tz, 'dd/MM/yyyy');
+  const yestDate = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const yestStr = Utilities.formatDate(yestDate, tz, 'dd/MM/yyyy');
+  const savedAt = Utilities.formatDate(now, tz, 'dd/MM/yyyy HH:mm:ss');
+
+  const sampleRows = [
+    // ── ข้อมูลตัวอย่าง "เมื่อวาน" (5 รอบ — ไว้ทดสอบเลือกวันที่ย้อนหลัง) ──
+    [yestStr, 1, 0,  4,  4,  '08:05', 'Aew', '[TEST] รอบเช้าออนไลน์',      savedAt, '',                         'EMS: 1, Shopee: 2, Lazada: 1'],
+    [yestStr, 2, 7,  0,  7,  '10:20', 'Aew', '[TEST]',                     savedAt, 'สาย 2: 3, สาย 3: 4',        ''],
+    [yestStr, 3, 12, 2,  14, '13:10', 'ปอ',  '[TEST] รอบบ่ายพีค',          savedAt, 'สาย 2: 4, สาย 4: 5, สาย 5: 3', 'Shopee: 2'],
+    [yestStr, 4, 6,  0,  6,  '15:05', 'ปอ',  '[TEST]',                     savedAt, 'สาย 3: 2, สาย 5: 4',        ''],
+    [yestStr, 5, 3,  1,  4,  '16:25', 'Aew', '[TEST] รอบปิดวัน',           savedAt, 'สาย 2: 3',                 'EMS: 1'],
+
+    // ── ข้อมูลตัวอย่าง "วันนี้" (8 รอบ — เห็นเส้นกราฟ + จุดพีคชัดเจน) ──
+    [todayStr, 1, 0,  5,  5,  '08:00', 'Aew', '[TEST] เปิดเช้าออนไลน์',    savedAt, '',                            'EMS: 2, Shopee: 2, Lazada: 1'],
+    [todayStr, 2, 0,  3,  3,  '09:15', 'Aew', '[TEST]',                    savedAt, '',                            'Shopee: 2, TikTok: 1'],
+    [todayStr, 3, 9,  0,  9,  '10:30', 'Aew', '[TEST] บิลต่างจังหวัดรอบแรก', savedAt, 'สาย 2: 4, สาย 3: 5',          ''],
+    [todayStr, 4, 6,  2,  8,  '11:45', 'ปอ',  '[TEST] มาคู่ทั้ง 2 แบบ',    savedAt, 'สาย 4: 4, สาย 5: 2',          'EMS: 1, Lazada: 1'],
+    [todayStr, 5, 15, 3,  18, '13:15', 'Aew', '[TEST] รอบพีคหลังพักเที่ยง', savedAt, 'สาย 2: 5, สาย 3: 4, สาย 4: 3, สาย 5: 3', 'EMS: 1, Shopee: 2'],
+    [todayStr, 6, 8,  0,  8,  '14:30', 'ปอ',  '[TEST]',                    savedAt, 'สาย 2: 3, สาย 5: 5',          ''],
+    [todayStr, 7, 5,  4,  9,  '15:20', 'ปอ',  '[TEST] รอบบิลด่วน',         savedAt, 'สาย 3: 3, สาย 4: 2',          'Shopee: 2, Lazada: 1, TikTok: 1'],
+    [todayStr, 8, 4,  0,  4,  '16:15', 'Aew', '[TEST] รอบสุดท้าย',         savedAt, 'สาย 2: 2, สาย 5: 2',          '']
+  ];
+
+  const startRow = sheet.getLastRow() + 1;
+  sheet.getRange(startRow, 1, sampleRows.length, 1).setNumberFormat('@');
+  sheet.getRange(startRow, 6, sampleRows.length, 1).setNumberFormat('@');
+  sheet.getRange(startRow, 9, sampleRows.length, 1).setNumberFormat('@');
+  sheet.getRange(startRow, 1, sampleRows.length, 11).setValues(sampleRows);
+
+  Logger.log('✅ เพิ่มข้อมูลตัวอย่างสำเร็จ ' + sampleRows.length + ' แถว (เมื่อวาน ' + yestStr + ' 5 รอบ, วันนี้ ' + todayStr + ' 8 รอบ)');
+  return { success: true, added: sampleRows.length, today: todayStr, yesterday: yestStr };
+}
+
+function clearTestBillRounds() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BILL_SHEET_NAME);
+  if (!sheet || sheet.getLastRow() < 2) return { deleted: 0 };
+
+  const data = sheet.getDataRange().getValues();
+  let deleted = 0;
+  // ลบจากล่างขึ้นบนเพื่อไม่ให้ index แถวเลื่อน
+  for (let i = data.length - 1; i >= 1; i--) {
+    const note = String(data[i][7] || '');
+    if (note.includes('[TEST]')) {
+      sheet.deleteRow(i + 1);
+      deleted++;
+    }
+  }
+  Logger.log('🧹 ลบข้อมูลทดสอบ [TEST] ออกแล้ว ' + deleted + ' แถว');
+  return { success: true, deleted };
+}
+
+
 // ============================================================
 // getProductCatalog — อ่านข้อมูลสินค้าและตำแหน่งวางจากแท็บ "รหัสสินค้า"
 // อ้างอิงทุกคอลัมน์แบบไดนามิกจากแถวหัวตาราง (Row 1)
@@ -1914,6 +2040,69 @@ function saveBillRound(payload) {
   }
 }
 
+
+
+// ============================================================
+// 🧪 ข้อมูลตัวอย่างสำหรับทดสอบระบบ (รันจาก Apps Script Editor ได้เลย)
+//   1. กดรัน seedTestBillRounds()  → สร้างข้อมูลตัวอย่างวันนี้ (8 รอบ) + เมื่อวาน (5 รอบ)
+//   2. กดรัน clearTestBillRounds() → ลบเฉพาะแถวทดสอบ [TEST] ออกก่อนใช้งานจริง
+// ============================================================
+function seedTestBillRounds() {
+  const sheet = _getOrCreateBillSheet();
+  const tz = Session.getScriptTimeZone();
+  const now = new Date();
+  const todayStr = Utilities.formatDate(now, tz, 'dd/MM/yyyy');
+  const yestDate = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const yestStr = Utilities.formatDate(yestDate, tz, 'dd/MM/yyyy');
+  const savedAt = Utilities.formatDate(now, tz, 'dd/MM/yyyy HH:mm:ss');
+
+  const sampleRows = [
+    // ── ข้อมูลตัวอย่าง "เมื่อวาน" (5 รอบ — ไว้ทดสอบเลือกวันที่ย้อนหลัง) ──
+    [yestStr, 1, 0,  4,  4,  '08:05', 'Aew', '[TEST] รอบเช้าออนไลน์',      savedAt, '',                         'EMS: 1, Shopee: 2, Lazada: 1'],
+    [yestStr, 2, 7,  0,  7,  '10:20', 'Aew', '[TEST]',                     savedAt, 'สาย 2: 3, สาย 3: 4',        ''],
+    [yestStr, 3, 12, 2,  14, '13:10', 'ปอ',  '[TEST] รอบบ่ายพีค',          savedAt, 'สาย 2: 4, สาย 4: 5, สาย 5: 3', 'Shopee: 2'],
+    [yestStr, 4, 6,  0,  6,  '15:05', 'ปอ',  '[TEST]',                     savedAt, 'สาย 3: 2, สาย 5: 4',        ''],
+    [yestStr, 5, 3,  1,  4,  '16:25', 'Aew', '[TEST] รอบปิดวัน',           savedAt, 'สาย 2: 3',                 'EMS: 1'],
+
+    // ── ข้อมูลตัวอย่าง "วันนี้" (8 รอบ — เห็นเส้นกราฟ + จุดพีคชัดเจน) ──
+    [todayStr, 1, 0,  5,  5,  '08:00', 'Aew', '[TEST] เปิดเช้าออนไลน์',    savedAt, '',                            'EMS: 2, Shopee: 2, Lazada: 1'],
+    [todayStr, 2, 0,  3,  3,  '09:15', 'Aew', '[TEST]',                    savedAt, '',                            'Shopee: 2, TikTok: 1'],
+    [todayStr, 3, 9,  0,  9,  '10:30', 'Aew', '[TEST] บิลต่างจังหวัดรอบแรก', savedAt, 'สาย 2: 4, สาย 3: 5',          ''],
+    [todayStr, 4, 6,  2,  8,  '11:45', 'ปอ',  '[TEST] มาคู่ทั้ง 2 แบบ',    savedAt, 'สาย 4: 4, สาย 5: 2',          'EMS: 1, Lazada: 1'],
+    [todayStr, 5, 15, 3,  18, '13:15', 'Aew', '[TEST] รอบพีคหลังพักเที่ยง', savedAt, 'สาย 2: 5, สาย 3: 4, สาย 4: 3, สาย 5: 3', 'EMS: 1, Shopee: 2'],
+    [todayStr, 6, 8,  0,  8,  '14:30', 'ปอ',  '[TEST]',                    savedAt, 'สาย 2: 3, สาย 5: 5',          ''],
+    [todayStr, 7, 5,  4,  9,  '15:20', 'ปอ',  '[TEST] รอบบิลด่วน',         savedAt, 'สาย 3: 3, สาย 4: 2',          'Shopee: 2, Lazada: 1, TikTok: 1'],
+    [todayStr, 8, 4,  0,  4,  '16:15', 'Aew', '[TEST] รอบสุดท้าย',         savedAt, 'สาย 2: 2, สาย 5: 2',          '']
+  ];
+
+  const startRow = sheet.getLastRow() + 1;
+  sheet.getRange(startRow, 1, sampleRows.length, 1).setNumberFormat('@');
+  sheet.getRange(startRow, 6, sampleRows.length, 1).setNumberFormat('@');
+  sheet.getRange(startRow, 9, sampleRows.length, 1).setNumberFormat('@');
+  sheet.getRange(startRow, 1, sampleRows.length, 11).setValues(sampleRows);
+
+  Logger.log('✅ เพิ่มข้อมูลตัวอย่างสำเร็จ ' + sampleRows.length + ' แถว (เมื่อวาน ' + yestStr + ' 5 รอบ, วันนี้ ' + todayStr + ' 8 รอบ)');
+  return { success: true, added: sampleRows.length, today: todayStr, yesterday: yestStr };
+}
+
+function clearTestBillRounds() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BILL_SHEET_NAME);
+  if (!sheet || sheet.getLastRow() < 2) return { deleted: 0 };
+
+  const data = sheet.getDataRange().getValues();
+  let deleted = 0;
+  // ลบจากล่างขึ้นบนเพื่อไม่ให้ index แถวเลื่อน
+  for (let i = data.length - 1; i >= 1; i--) {
+    const note = String(data[i][7] || '');
+    if (note.includes('[TEST]')) {
+      sheet.deleteRow(i + 1);
+      deleted++;
+    }
+  }
+  Logger.log('🧹 ลบข้อมูลทดสอบ [TEST] ออกแล้ว ' + deleted + ' แถว');
+  return { success: true, deleted };
+}
+
 function deleteBillRound(rowIndex) {
   const lock = LockService.getScriptLock();
   try {
@@ -1930,4 +2119,128 @@ function deleteBillRound(rowIndex) {
   } finally {
     lock.releaseLock();
   }
+}
+
+
+
+// ============================================================
+// 🧪 ข้อมูลตัวอย่างสำหรับทดสอบระบบ (รันจาก Apps Script Editor ได้เลย)
+//   1. กดรัน seedTestBillRounds()  → สร้างข้อมูลตัวอย่างวันนี้ (8 รอบ) + เมื่อวาน (5 รอบ)
+//   2. กดรัน clearTestBillRounds() → ลบเฉพาะแถวทดสอบ [TEST] ออกก่อนใช้งานจริง
+// ============================================================
+function seedTestBillRounds() {
+  const sheet = _getOrCreateBillSheet();
+  const tz = Session.getScriptTimeZone();
+  const now = new Date();
+  const todayStr = Utilities.formatDate(now, tz, 'dd/MM/yyyy');
+  const yestDate = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const yestStr = Utilities.formatDate(yestDate, tz, 'dd/MM/yyyy');
+  const savedAt = Utilities.formatDate(now, tz, 'dd/MM/yyyy HH:mm:ss');
+
+  const sampleRows = [
+    // ── ข้อมูลตัวอย่าง "เมื่อวาน" (5 รอบ — ไว้ทดสอบเลือกวันที่ย้อนหลัง) ──
+    [yestStr, 1, 0,  4,  4,  '08:05', 'Aew', '[TEST] รอบเช้าออนไลน์',      savedAt, '',                         'EMS: 1, Shopee: 2, Lazada: 1'],
+    [yestStr, 2, 7,  0,  7,  '10:20', 'Aew', '[TEST]',                     savedAt, 'สาย 2: 3, สาย 3: 4',        ''],
+    [yestStr, 3, 12, 2,  14, '13:10', 'ปอ',  '[TEST] รอบบ่ายพีค',          savedAt, 'สาย 2: 4, สาย 4: 5, สาย 5: 3', 'Shopee: 2'],
+    [yestStr, 4, 6,  0,  6,  '15:05', 'ปอ',  '[TEST]',                     savedAt, 'สาย 3: 2, สาย 5: 4',        ''],
+    [yestStr, 5, 3,  1,  4,  '16:25', 'Aew', '[TEST] รอบปิดวัน',           savedAt, 'สาย 2: 3',                 'EMS: 1'],
+
+    // ── ข้อมูลตัวอย่าง "วันนี้" (8 รอบ — เห็นเส้นกราฟ + จุดพีคชัดเจน) ──
+    [todayStr, 1, 0,  5,  5,  '08:00', 'Aew', '[TEST] เปิดเช้าออนไลน์',    savedAt, '',                            'EMS: 2, Shopee: 2, Lazada: 1'],
+    [todayStr, 2, 0,  3,  3,  '09:15', 'Aew', '[TEST]',                    savedAt, '',                            'Shopee: 2, TikTok: 1'],
+    [todayStr, 3, 9,  0,  9,  '10:30', 'Aew', '[TEST] บิลต่างจังหวัดรอบแรก', savedAt, 'สาย 2: 4, สาย 3: 5',          ''],
+    [todayStr, 4, 6,  2,  8,  '11:45', 'ปอ',  '[TEST] มาคู่ทั้ง 2 แบบ',    savedAt, 'สาย 4: 4, สาย 5: 2',          'EMS: 1, Lazada: 1'],
+    [todayStr, 5, 15, 3,  18, '13:15', 'Aew', '[TEST] รอบพีคหลังพักเที่ยง', savedAt, 'สาย 2: 5, สาย 3: 4, สาย 4: 3, สาย 5: 3', 'EMS: 1, Shopee: 2'],
+    [todayStr, 6, 8,  0,  8,  '14:30', 'ปอ',  '[TEST]',                    savedAt, 'สาย 2: 3, สาย 5: 5',          ''],
+    [todayStr, 7, 5,  4,  9,  '15:20', 'ปอ',  '[TEST] รอบบิลด่วน',         savedAt, 'สาย 3: 3, สาย 4: 2',          'Shopee: 2, Lazada: 1, TikTok: 1'],
+    [todayStr, 8, 4,  0,  4,  '16:15', 'Aew', '[TEST] รอบสุดท้าย',         savedAt, 'สาย 2: 2, สาย 5: 2',          '']
+  ];
+
+  const startRow = sheet.getLastRow() + 1;
+  sheet.getRange(startRow, 1, sampleRows.length, 1).setNumberFormat('@');
+  sheet.getRange(startRow, 6, sampleRows.length, 1).setNumberFormat('@');
+  sheet.getRange(startRow, 9, sampleRows.length, 1).setNumberFormat('@');
+  sheet.getRange(startRow, 1, sampleRows.length, 11).setValues(sampleRows);
+
+  Logger.log('✅ เพิ่มข้อมูลตัวอย่างสำเร็จ ' + sampleRows.length + ' แถว (เมื่อวาน ' + yestStr + ' 5 รอบ, วันนี้ ' + todayStr + ' 8 รอบ)');
+  return { success: true, added: sampleRows.length, today: todayStr, yesterday: yestStr };
+}
+
+function clearTestBillRounds() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BILL_SHEET_NAME);
+  if (!sheet || sheet.getLastRow() < 2) return { deleted: 0 };
+
+  const data = sheet.getDataRange().getValues();
+  let deleted = 0;
+  // ลบจากล่างขึ้นบนเพื่อไม่ให้ index แถวเลื่อน
+  for (let i = data.length - 1; i >= 1; i--) {
+    const note = String(data[i][7] || '');
+    if (note.includes('[TEST]')) {
+      sheet.deleteRow(i + 1);
+      deleted++;
+    }
+  }
+  Logger.log('🧹 ลบข้อมูลทดสอบ [TEST] ออกแล้ว ' + deleted + ' แถว');
+  return { success: true, deleted };
+}
+
+// ============================================================
+// 🧪 ข้อมูลตัวอย่างสำหรับทดสอบระบบ (รันจาก Apps Script Editor ได้เลย)
+//   1. กดรัน seedTestBillRounds()  → สร้างข้อมูลตัวอย่างวันนี้ (8 รอบ) + เมื่อวาน (5 รอบ)
+//   2. กดรัน clearTestBillRounds() → ลบเฉพาะแถวทดสอบ [TEST] ออกก่อนใช้งานจริง
+// ============================================================
+function seedTestBillRounds() {
+  const sheet = _getOrCreateBillSheet();
+  const tz = Session.getScriptTimeZone();
+  const now = new Date();
+  const todayStr = Utilities.formatDate(now, tz, 'dd/MM/yyyy');
+  const yestDate = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const yestStr = Utilities.formatDate(yestDate, tz, 'dd/MM/yyyy');
+  const savedAt = Utilities.formatDate(now, tz, 'dd/MM/yyyy HH:mm:ss');
+
+  const sampleRows = [
+    // ── ข้อมูลตัวอย่าง "เมื่อวาน" (5 รอบ — ไว้ทดสอบเลือกวันที่ย้อนหลัง) ──
+    [yestStr, 1, 0,  4,  4,  '08:05', 'Aew', '[TEST] รอบเช้าออนไลน์',      savedAt, '',                         'EMS: 1, Shopee: 2, Lazada: 1'],
+    [yestStr, 2, 7,  0,  7,  '10:20', 'Aew', '[TEST]',                     savedAt, 'สาย 2: 3, สาย 3: 4',        ''],
+    [yestStr, 3, 12, 2,  14, '13:10', 'ปอ',  '[TEST] รอบบ่ายพีค',          savedAt, 'สาย 2: 4, สาย 4: 5, สาย 5: 3', 'Shopee: 2'],
+    [yestStr, 4, 6,  0,  6,  '15:05', 'ปอ',  '[TEST]',                     savedAt, 'สาย 3: 2, สาย 5: 4',        ''],
+    [yestStr, 5, 3,  1,  4,  '16:25', 'Aew', '[TEST] รอบปิดวัน',           savedAt, 'สาย 2: 3',                 'EMS: 1'],
+
+    // ── ข้อมูลตัวอย่าง "วันนี้" (8 รอบ — เห็นเส้นกราฟ + จุดพีคชัดเจน) ──
+    [todayStr, 1, 0,  5,  5,  '08:00', 'Aew', '[TEST] เปิดเช้าออนไลน์',    savedAt, '',                            'EMS: 2, Shopee: 2, Lazada: 1'],
+    [todayStr, 2, 0,  3,  3,  '09:15', 'Aew', '[TEST]',                    savedAt, '',                            'Shopee: 2, TikTok: 1'],
+    [todayStr, 3, 9,  0,  9,  '10:30', 'Aew', '[TEST] บิลต่างจังหวัดรอบแรก', savedAt, 'สาย 2: 4, สาย 3: 5',          ''],
+    [todayStr, 4, 6,  2,  8,  '11:45', 'ปอ',  '[TEST] มาคู่ทั้ง 2 แบบ',    savedAt, 'สาย 4: 4, สาย 5: 2',          'EMS: 1, Lazada: 1'],
+    [todayStr, 5, 15, 3,  18, '13:15', 'Aew', '[TEST] รอบพีคหลังพักเที่ยง', savedAt, 'สาย 2: 5, สาย 3: 4, สาย 4: 3, สาย 5: 3', 'EMS: 1, Shopee: 2'],
+    [todayStr, 6, 8,  0,  8,  '14:30', 'ปอ',  '[TEST]',                    savedAt, 'สาย 2: 3, สาย 5: 5',          ''],
+    [todayStr, 7, 5,  4,  9,  '15:20', 'ปอ',  '[TEST] รอบบิลด่วน',         savedAt, 'สาย 3: 3, สาย 4: 2',          'Shopee: 2, Lazada: 1, TikTok: 1'],
+    [todayStr, 8, 4,  0,  4,  '16:15', 'Aew', '[TEST] รอบสุดท้าย',         savedAt, 'สาย 2: 2, สาย 5: 2',          '']
+  ];
+
+  const startRow = sheet.getLastRow() + 1;
+  sheet.getRange(startRow, 1, sampleRows.length, 1).setNumberFormat('@');
+  sheet.getRange(startRow, 6, sampleRows.length, 1).setNumberFormat('@');
+  sheet.getRange(startRow, 9, sampleRows.length, 1).setNumberFormat('@');
+  sheet.getRange(startRow, 1, sampleRows.length, 11).setValues(sampleRows);
+
+  Logger.log('✅ เพิ่มข้อมูลตัวอย่างสำเร็จ ' + sampleRows.length + ' แถว (เมื่อวาน ' + yestStr + ' 5 รอบ, วันนี้ ' + todayStr + ' 8 รอบ)');
+  return { success: true, added: sampleRows.length, today: todayStr, yesterday: yestStr };
+}
+
+function clearTestBillRounds() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BILL_SHEET_NAME);
+  if (!sheet || sheet.getLastRow() < 2) return { deleted: 0 };
+
+  const data = sheet.getDataRange().getValues();
+  let deleted = 0;
+  // ลบจากล่างขึ้นบนเพื่อไม่ให้ index แถวเลื่อน
+  for (let i = data.length - 1; i >= 1; i--) {
+    const note = String(data[i][7] || '');
+    if (note.includes('[TEST]')) {
+      sheet.deleteRow(i + 1);
+      deleted++;
+    }
+  }
+  Logger.log('🧹 ลบข้อมูลทดสอบ [TEST] ออกแล้ว ' + deleted + ' แถว');
+  return { success: true, deleted };
 }
