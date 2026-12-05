@@ -2104,19 +2104,22 @@
 
     const DAYS_TH = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
     const MONTHS_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-    const ADMIN_PINS = ['1234', '5678'];
-    const PIN_KEY = 'psp_admin_ok';
+    const TOKEN_KEY = 'psp_admin_token';
     const RECEIVER_KEY = 'psp_last_receiver';
     const RECEIVER_LIST_KEY = 'psp_receiver_list';
     const DEFAULT_STAFF = ['KHUN', 'AOY','MATAE'];
 
-    // 📌 แก้ไขรายชื่อสาย (ต่างจังหวัด) และ ขนส่งออนไลน์ ได้ที่นี่จุดเดียว!
+    // 📌 แก้ไขรายชื่อสาย (ต่างจังหวัด), ขนส่งออนไลน์ และเวลาทำงาน ได้ที่นี่จุดเดียว!
     const PROV_CHANNELS = ['สาย 2', 'สาย 3', 'สาย 4', 'สาย 5', 'อื่นๆ'];
     const ONLINE_CHANNELS = ['EMS', 'Shopee', 'Lazada', 'TikTok', 'อื่นๆ'];
+    const WORK_START_HOUR = 8;  // เวลาเริ่มงาน (08:00)
+    const WORK_END_HOUR = 17;   // เวลาเลิกงาน (17:00)
 
     let currentLang = 'th';
     let _isAdmin = false;
+    let _adminToken = '';
     let _pinBuffer = '';
+    let _pinChecking = false;
     let _toastTimer = null;
     let _pendingDeleteRow = null;
     let _currentRoundsData = null;
@@ -2183,7 +2186,10 @@
         pinSub: 'ใส่ PIN เพื่อบันทึกข้อมูลในฐานะ Admin',
         pinClear: 'ลบ',
         pinSkip: 'ข้าม',
+        pinChecking: 'กำลังตรวจสอบ PIN...',
         pinWrong: '❌ PIN ไม่ถูกต้อง ลองใหม่อีกครั้ง',
+        pinLocked: '🔒 ใส่ PIN ผิดเกินกำหนด กรุณารอ 1 นาที',
+        sessionExpired: 'เซสชันหมดอายุ กรุณาใส่ PIN ใหม่',
         delTitle: 'ยืนยันการลบข้อมูล',
         delDesc: 'ต้องการลบรอบที่ {r} (จำนวน {c} บิล) ใช่หรือไม่?',
         btnCancel: 'ยกเลิก',
@@ -2214,8 +2220,8 @@
         chartTotalLine: 'รวมทั้งหมด',
         chartPeakTag: '🔥 พีคสุด',
         insWorkSpan: 'ช่วงเวลาบิลเข้า (แรก – ล่าสุด)',
-        insAvgPerRound: 'เฉลี่ยต่อรอบ',
-        insPeakRound: 'รอบที่พีคที่สุด',
+        insAvgPerRound: 'เฉลี่ยต่อชั่วโมงที่มีบิล',
+        insPeakRound: 'ชั่วโมงที่พีคที่สุด',
         hrUnit: 'ชม.',
         minUnit: 'นาที',
       },
@@ -2268,7 +2274,10 @@
         pinSub: 'Admin အဖြစ် မှတ်တမ်းတင်ရန် PIN ထည့်ပါ',
         pinClear: 'ဖျက်',
         pinSkip: 'ကျော်',
+        pinChecking: 'PIN စစ်ဆေးနေသည်...',
         pinWrong: '❌ PIN မှားနေပါသည် ထပ်စမ်းပါ',
+        pinLocked: '🔒 PIN အကြိမ်များစွာ မှားနေပါသည် ၁ မိနစ်စောင့်ပါ',
+        sessionExpired: 'Session သက်တမ်းကုန်ပါပြီ PIN ပြန်ထည့်ပါ',
         delTitle: 'ဖျက်ရန် အတည်ပြုပါ',
         delDesc: 'အကြိမ် {r} ({c} ဘေလ်) ကို ဖျက်မည်မှာ သေချာပါသလား?',
         btnCancel: 'မလုပ်တော့ပါ',
@@ -2299,8 +2308,8 @@
         chartTotalLine: 'စုစုပေါင်း',
         chartPeakTag: '🔥 အများဆုံး',
         insWorkSpan: 'ဘေလ်ဝင်ချိန် (ပထမ – နောက်ဆုံး)',
-        insAvgPerRound: 'တစ်ကြိမ်ပျမ်းမျှ',
-        insPeakRound: 'အများဆုံးအကြိမ်',
+        insAvgPerRound: 'တစ်နာရီပျမ်းမျှ',
+        insPeakRound: 'အများဆုံးအချိန်',
         hrUnit: 'နာရီ',
         minUnit: 'မိနစ်',
       }
@@ -2688,9 +2697,9 @@
         .withFailureHandler(err => {
           btn.disabled = false;
           btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> <span data-i18n="btnSave">${_escHtml(L.btnSave)}</span>`;
-          showToast(err && err.message ? err.message : 'Error', 'error', 3200);
+          handleAuthError(err);
         })
-        .saveBillRound({ dateStr, time, provincial, online, receiver, note, provDetail, onlineDetail });
+        .saveBillRound({ dateStr, time, provincial, online, receiver, note, provDetail, onlineDetail }, _adminToken);
     }
 
     /* ── Load & Render Bill Rounds ── */
@@ -2829,7 +2838,7 @@
       if (wrapEl) wrapEl.style.display = 'block';
       if (insEl) insEl.style.display = 'grid';
 
-      // เรียงตามเวลา (หรือรอบที่) จากเช้าไปเย็น
+      // เรียงตามเวลาจากเช้าไปเย็นเพื่อคำนวณช่วงเวลาทำงาน
       const sorted = [...rows].sort((a, b) => {
         const ma = _parseTimeToMinutes(a.time);
         const mb = _parseTimeToMinutes(b.time);
@@ -2837,16 +2846,57 @@
         return (a.roundNo || 0) - (b.roundNo || 0);
       });
 
-      // หารอบที่พีคที่สุด (จำนวนบิลรวมสูงสุด)
-      let peakIdx = 0;
-      sorted.forEach((r, idx) => {
-        if ((r.billCount || 0) > (sorted[peakIdx].billCount || 0)) peakIdx = idx;
+      // กำหนดช่วงชั่วโมงทำงาน (เริ่มต้น 08:00 - 17:00 และขยายอัตโนมัติหากมีบิลนอกเวลา)
+      let startH = WORK_START_HOUR;
+      let endH = WORK_END_HOUR;
+      sorted.forEach(r => {
+        const mins = _parseTimeToMinutes(r.time);
+        if (mins !== null) {
+          const h = Math.floor(mins / 60);
+          if (h < startH) startH = h;
+          if (h > endH) endH = h;
+        }
       });
-      const peakItem = sorted[peakIdx];
+
+      // สร้างแกน X เป็นรายชั่วโมงตามเวลาทำงาน และรวมยอดบิลในแต่ละชั่วโมง
+      const pad2 = n => String(n).padStart(2, '0');
+      const hourBuckets = [];
+      const bucketByHour = {};
+      for (let h = startH; h <= endH; h++) {
+        const b = {
+          hour: h,
+          label: `${pad2(h)}:00`,
+          rangeLabel: `${pad2(h)}:00–${pad2(h)}:59`,
+          total: 0,
+          provincial: 0,
+          online: 0,
+          rounds: []
+        };
+        hourBuckets.push(b);
+        bucketByHour[h] = b;
+      }
+
+      sorted.forEach(r => {
+        const mins = _parseTimeToMinutes(r.time);
+        const h = mins !== null ? Math.floor(mins / 60) : startH;
+        const b = bucketByHour[h];
+        if (!b) return;
+        b.total += (r.billCount || 0);
+        b.provincial += (r.provincial || 0);
+        b.online += (r.online || 0);
+        b.rounds.push(r);
+      });
+
+      // หาชั่วโมงที่พีคที่สุด (จำนวนบิลรวมต่อชั่วโมงสูงสุด)
+      let peakIdx = 0;
+      hourBuckets.forEach((b, idx) => {
+        if (b.total > hourBuckets[peakIdx].total) peakIdx = idx;
+      });
+      const peakBucket = hourBuckets[peakIdx];
 
       if (peakBadge) {
         peakBadge.style.display = 'inline-flex';
-        peakBadge.textContent = `${L.chartPeakTag}: ${L.roundPrefix} ${peakItem.roundNo} (${peakItem.time}) · ${peakItem.billCount} ${L.billUnit}`;
+        peakBadge.textContent = `${L.chartPeakTag}: ${peakBucket.rangeLabel} · ${peakBucket.total} ${L.billUnit}`;
       }
 
       // คำนวณช่วงเวลาทำงาน (บิลแรก → บิลล่าสุด)
@@ -2863,21 +2913,22 @@
         spanText += ` (${dur})`;
       }
 
-      const avg = ((data.totalBills || 0) / sorted.length).toFixed(1);
+      const activeHours = hourBuckets.filter(b => b.total > 0).length || 1;
+      const avgPerHr = ((data.totalBills || 0) / activeHours).toFixed(1);
       document.getElementById('insWorkSpanVal').textContent = spanText;
-      document.getElementById('insAvgVal').textContent = `${avg} ${L.billUnit} / ${L.roundUnit}`;
-      document.getElementById('insPeakVal').textContent = `${L.roundPrefix} ${peakItem.roundNo} · ${peakItem.time} (${peakItem.billCount} ${L.billUnit})`;
+      document.getElementById('insAvgVal').textContent = `${avgPerHr} ${L.billUnit} / ${L.hrUnit}`;
+      document.getElementById('insPeakVal').textContent = `${peakBucket.rangeLabel} (${peakBucket.total} ${L.billUnit} · ${peakBucket.rounds.length} ${L.roundUnit})`;
 
       if (typeof Chart === 'undefined') return;
 
-      const labels = sorted.map(r => `${L.roundPrefix}${r.roundNo} (${r.time || '-'})`);
-      const totalData = sorted.map(r => r.billCount || 0);
-      const provData = sorted.map(r => r.provincial || 0);
-      const onlineData = sorted.map(r => r.online || 0);
+      const labels = hourBuckets.map(b => b.label);
+      const totalData = hourBuckets.map(b => b.total);
+      const provData = hourBuckets.map(b => b.provincial);
+      const onlineData = hourBuckets.map(b => b.online);
 
-      const pointRadii = sorted.map((_, idx) => idx === peakIdx ? 8 : 4.5);
-      const pointColors = sorted.map((_, idx) => idx === peakIdx ? '#f59e0b' : '#e63946');
-      const pointBorderColors = sorted.map((_, idx) => idx === peakIdx ? '#92400e' : '#ffffff');
+      const pointRadii = hourBuckets.map((b, idx) => idx === peakIdx && b.total > 0 ? 8 : (b.total > 0 ? 4.5 : 2.5));
+      const pointColors = hourBuckets.map((b, idx) => idx === peakIdx && b.total > 0 ? '#f59e0b' : '#e63946');
+      const pointBorderColors = hourBuckets.map((b, idx) => idx === peakIdx && b.total > 0 ? '#92400e' : '#ffffff');
 
       const ctx = document.getElementById('billLineChart').getContext('2d');
       const grad = ctx.createLinearGradient(0, 0, 0, 280);
@@ -2896,7 +2947,7 @@
               backgroundColor: grad,
               borderWidth: 3,
               fill: true,
-              tension: 0.32,
+              tension: 0.3,
               pointRadius: pointRadii,
               pointHoverRadius: 9,
               pointBackgroundColor: pointColors,
@@ -2910,7 +2961,7 @@
               backgroundColor: 'transparent',
               borderWidth: 2,
               borderDash: [5, 4],
-              tension: 0.3,
+              tension: 0.28,
               pointRadius: 3.5,
               pointHoverRadius: 6,
               pointBackgroundColor: '#2563eb'
@@ -2922,7 +2973,7 @@
               backgroundColor: 'transparent',
               borderWidth: 2,
               borderDash: [5, 4],
-              tension: 0.3,
+              tension: 0.28,
               pointRadius: 3.5,
               pointHoverRadius: 6,
               pointBackgroundColor: '#7c3aed'
@@ -2951,16 +3002,17 @@
               callbacks: {
                 title: items => {
                   const idx = items[0].dataIndex;
-                  const r = sorted[idx];
-                  const pk = idx === peakIdx ? `  ${L.chartPeakTag}` : '';
-                  return `${L.roundPrefix} ${r.roundNo} · ${r.time} ${L.timeSuffix}${pk}`;
+                  const b = hourBuckets[idx];
+                  const pk = idx === peakIdx && b.total > 0 ? `  ${L.chartPeakTag}` : '';
+                  return `${b.rangeLabel} ${L.timeSuffix}${pk}`;
                 },
                 afterBody: items => {
-                  const r = sorted[items[0].dataIndex];
-                  const extra = [];
-                  if (r.provDetail) extra.push(`🚚 ${r.provDetail}`);
-                  if (r.onlineDetail) extra.push(`🛒 ${r.onlineDetail}`);
-                  if (r.receiver) extra.push(`👤 ${r.receiver}`);
+                  const b = hourBuckets[items[0].dataIndex];
+                  if (!b || b.rounds.length === 0) return [];
+                  const extra = ['────────────'];
+                  b.rounds.forEach(r => {
+                    extra.push(`• ${L.roundPrefix}${r.roundNo} (${r.time}): ${r.billCount} ${L.billUnit}`);
+                  });
                   return extra;
                 }
               }
@@ -2980,10 +3032,10 @@
               ticks: {
                 font: { family: "'Sarabun', sans-serif", size: 11, weight: '700' },
                 color: '#475569',
-                maxRotation: 35,
+                maxRotation: 0,
                 minRotation: 0
               },
-              grid: { display: false }
+              grid: { color: '#f8fafc' }
             }
           }
         }
@@ -3016,25 +3068,68 @@
           loadBillRounds();
         })
         .withFailureHandler(err => {
-          showToast(err ? err.message : 'Error', 'error', 2800);
+          handleAuthError(err);
         })
-        .deleteBillRound(rowIdx);
+        .deleteBillRound(rowIdx, _adminToken);
     }
 
-    /* ── PIN Guard (Admin / Guest) ── */
-    function initPinGuard() {
-      if (localStorage.getItem(PIN_KEY) === 'yes') {
-        _isAdmin = true;
+    /* ── PIN Guard (Server-Side Auth & Access Log) ── */
+    function getDeviceInfo() {
+      const ua = navigator.userAgent || '';
+      if (/iPhone|iPad|iPod/i.test(ua)) return 'Mobile (iOS)';
+      if (/Android/i.test(ua)) return 'Mobile (Android)';
+      return 'Desktop (PC)';
+    }
+
+    function handleAuthError(err) {
+      const L = LANG[currentLang];
+      const msg = (err && err.message) ? err.message : 'Error';
+      if (msg.includes('UNAUTHORIZED')) {
+        localStorage.removeItem(TOKEN_KEY);
+        _adminToken = '';
+        _isAdmin = false;
         applyAdminState();
+        showToast(L.sessionExpired, 'error', 2800);
+        openPinGuard();
+      } else {
+        showToast(msg, 'error', 3200);
+      }
+    }
+
+    function initPinGuard() {
+      // ล้าง key เก่าที่ไม่ปลอดภัยออก (ถ้าเคยมีค้างในเครื่อง)
+      localStorage.removeItem('psp_admin_ok');
+      const savedToken = localStorage.getItem(TOKEN_KEY) || '';
+      _isAdmin = false;
+      _adminToken = '';
+      applyAdminState();
+
+      if (!savedToken) {
+        openPinGuard();
         return;
       }
-      _isAdmin = false;
-      applyAdminState();
-      openPinGuard();
+
+      // ตรวจสอบ Session Token กับ Server ทุกครั้งที่เปิดเว็บ
+      google.script.run
+        .withSuccessHandler(res => {
+          if (res && res.ok) {
+            _adminToken = savedToken;
+            _isAdmin = true;
+            applyAdminState();
+          } else {
+            localStorage.removeItem(TOKEN_KEY);
+            openPinGuard();
+          }
+        })
+        .withFailureHandler(() => {
+          openPinGuard();
+        })
+        .validateAdminSession(savedToken);
     }
 
     function openPinGuard() {
       _pinBuffer = '';
+      _pinChecking = false;
       updatePinDots();
       document.getElementById('pinErr').textContent = '';
       document.getElementById('pinGuard').classList.add('show');
@@ -3043,31 +3138,38 @@
     function onAdminBtnClick() {
       const L = LANG[currentLang];
       if (_isAdmin) {
-        localStorage.removeItem(PIN_KEY);
+        const oldToken = _adminToken;
+        localStorage.removeItem(TOKEN_KEY);
+        _adminToken = '';
         _isAdmin = false;
         applyAdminState();
         showToast(L.toastLogout, 'success', 1800);
+        google.script.run.logoutAdminSession(oldToken, getDeviceInfo());
       } else {
         openPinGuard();
       }
     }
 
     function pinPress(n) {
-      if (_pinBuffer.length >= 4) return;
+      if (_pinChecking || _pinBuffer.length >= 4) return;
       _pinBuffer += n;
       updatePinDots();
       if (_pinBuffer.length === 4) setTimeout(checkPin, 110);
     }
 
     function pinClear() {
+      if (_pinChecking) return;
       _pinBuffer = _pinBuffer.slice(0, -1);
       updatePinDots();
     }
 
     function pinSkip() {
+      if (_pinChecking) return;
       document.getElementById('pinGuard').classList.remove('show');
       _isAdmin = false;
+      _adminToken = '';
       applyAdminState();
+      google.script.run.logGuestAccess(getDeviceInfo());
     }
 
     function updatePinDots() {
@@ -3079,18 +3181,38 @@
 
     function checkPin() {
       const L = LANG[currentLang];
-      if (ADMIN_PINS.includes(_pinBuffer)) {
-        localStorage.setItem(PIN_KEY, 'yes');
-        _isAdmin = true;
-        document.getElementById('pinGuard').classList.remove('show');
-        document.getElementById('pinErr').textContent = '';
-        applyAdminState();
-        showToast(L.toastLoginOk, 'success', 1800);
-      } else {
-        document.getElementById('pinErr').textContent = L.pinWrong;
-        _pinBuffer = '';
-        updatePinDots();
-      }
+      const pinToCheck = _pinBuffer;
+      _pinChecking = true;
+      const errEl = document.getElementById('pinErr');
+      errEl.style.color = 'var(--text-sub)';
+      errEl.textContent = L.pinChecking;
+
+      google.script.run
+        .withSuccessHandler(res => {
+          _pinChecking = false;
+          errEl.style.color = 'var(--red)';
+          if (res && res.ok && res.token) {
+            _adminToken = res.token;
+            _isAdmin = true;
+            localStorage.setItem(TOKEN_KEY, res.token);
+            document.getElementById('pinGuard').classList.remove('show');
+            errEl.textContent = '';
+            applyAdminState();
+            showToast(L.toastLoginOk, 'success', 1800);
+          } else {
+            errEl.textContent = (res && res.locked) ? L.pinLocked : L.pinWrong;
+            _pinBuffer = '';
+            updatePinDots();
+          }
+        })
+        .withFailureHandler(() => {
+          _pinChecking = false;
+          errEl.style.color = 'var(--red)';
+          errEl.textContent = L.pinWrong;
+          _pinBuffer = '';
+          updatePinDots();
+        })
+        .verifyAdminPin(pinToCheck, getDeviceInfo());
     }
 
     function applyAdminState() {
