@@ -1,0 +1,980 @@
+var SPREADSHEET_ID = "1PMn_WzqdoHcL6Ewnply7uP_Oqsgad0b823DDT8AU3xw"; // ลิงก์สเปรดชีตหลักฐานข้อมูลพัสดุ Tab Data (gid=0)
+var SHEET_NAME = "ประวัติการเบิกจ่าย"; // ชื่อชีทที่จะให้บันทึกข้อมูล
+var DATA_SHEET_NAME = "Data"; // ชื่อชีทฐานข้อมูลสินค้า (Tab Data)
+var USERS_SHEET_NAME = "Users"; // ชื่อชีทผูกบัญชี Gmail กับพนักงาน
+var STOCK_HISTORY_SHEET_NAME = "ประวัติการนับสต๊อค"; // ชื่อชีทบันทึกประวัติการตรวจนับสต็อกประจำสัปดาห์
+
+/**
+ * ฟังก์ชันเปิดสเปรดชีตหลัก รับประกันเปิดเจอชีท 1PMn_WzqdoHcL6Ewnply7uP_Oqsgad0b823DDT8AU3xw เสมอ 100%
+ */
+function getSpreadsheet() {
+  if (SPREADSHEET_ID) {
+    try {
+      var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+      if (ss) return ss;
+    } catch (e) {
+      Logger.log("openById error: " + e.message);
+    }
+  }
+  return SpreadsheetApp.getActiveSpreadsheet();
+}
+
+/**
+ * ฟังก์ชันค้นหาชีท Data (Tab Data / gid=0) ป้องกันปัญหาเว้นวรรคหรือตัวพิมพ์เล็ก-ใหญ่
+ */
+function getDataSheet(ss) {
+  if (!ss) ss = getSpreadsheet();
+  var sheet = ss.getSheetByName(DATA_SHEET_NAME);
+  if (!sheet) {
+    var sheets = ss.getSheets();
+    for (var i = 0; i < sheets.length; i++) {
+      if (sheets[i].getName().trim().toLowerCase() === DATA_SHEET_NAME.toLowerCase()) {
+        return sheets[i];
+      }
+    }
+    // Fallback gid=0 แผ่นแรกสุดของ Google Sheet
+    if (sheets.length > 0) return sheets[0];
+  }
+  return sheet;
+}
+
+
+// ==========================================
+// การตั้งค่า LINE Messaging API สำหรับแจ้งเตือนเข้ากลุ่ม
+// ==========================================
+var LINE_CHANNEL_ACCESS_TOKEN = "0I/o+PEXRjItsUP4aZcOUL3AkWtlAW2VrJgZ7tA6yZK3MfqjJOXodgoL42uu8th33xnm2VW22Xoh2e2SMEi893u7jTcu9K8vbDXhzLJskzbTlSJvGoQXB7rJ/OTn/EC+VRv95VM9R44qDMuxo+JGKgdB04t89/1O/w1cDnyilFU=";
+var LINE_GROUP_ID = "Cf7238e6ce83a6c79853d06c523354347"; // รหัสกลุ่ม LINE: ธุระกิจเล็ก (2)
+
+function doGet() {
+  return HtmlService.createHtmlOutputFromFile('Index')
+      .setTitle('Industrial Material Requisition System')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+/**
+ * ฟังก์ชันส่งข้อความแจ้งเตือนการเบิกวัสดุสิ้นเปลืองเข้ากลุ่ม LINE
+ */
+function sendLineRequisitionNotification(info) {
+  var token = LINE_CHANNEL_ACCESS_TOKEN;
+  var targetId = LINE_GROUP_ID;
+
+  if (!token || !targetId) {
+    Logger.log("LINE Notification: Token หรือ Group ID ยังไม่ได้กำหนด");
+    return;
+  }
+
+  var timeStr = (typeof info.timestamp === "string") ? info.timestamp : Utilities.formatDate(info.timestamp || new Date(), "Asia/Bangkok", "dd/MM/yyyy, HH:mm:ss");
+  var totalQty = 0;
+  var itemsText = "";
+
+  for (var i = 0; i < info.items.length; i++) {
+    var row = info.items[i];
+    var sku = row[3] || "-";
+    var name = row[4] || "-";
+    var qty = row[5] || 0;
+    var unit = (row[6] && row[6] !== "-") ? (" " + row[6]) : "";
+    var rem = (row[7] && row[7] !== "-") ? (" (" + row[7] + ")") : "";
+    
+    totalQty += (parseInt(qty, 10) || 0);
+    itemsText += (i + 1) + ". [" + sku + "] " + name + " = " + qty + unit + rem + "\n";
+  }
+
+  var message = "📦 แจ้งเตือนการเบิกวัสดุสิ้นเปลือง!\n" +
+                "━━━━━━━━━━━━━━━━━━━━\n" +
+                "👤 ผู้ขอเบิก: " + (info.empId || "-") + "\n" +
+                "📊 สรุปยอด: " + info.items.length + " รายการ (รวม " + totalQty.toLocaleString() + " ชิ้น)\n" +
+                "━━━━━━━━━━━━━━━━━━━━\n" +
+                "รายการวัสดุที่เบิก:\n" +
+                itemsText +
+                "━━━━━━━━━━━━━━━━━━━━\n" +
+                "✅ บันทึกลง Google Sheets เรียบร้อยแล้ว";
+
+  var url = "https://api.line.me/v2/bot/message/push";
+  var options = {
+    method: "post",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + token
+    },
+    payload: JSON.stringify({
+      to: targetId,
+      messages: [{
+        type: "text",
+        text: message
+      }]
+    }),
+    muteHttpExceptions: true
+  };
+
+  try {
+    var res = UrlFetchApp.fetch(url, options);
+    Logger.log("LINE Notification Status: " + res.getResponseCode());
+  } catch(err) {
+    Logger.log("LINE Push Fetch Error: " + err.message);
+  }
+}
+
+/**
+ * ฟังก์ชันสำหรับทดสอบส่งข้อความเข้ากลุ่ม LINE ทันทีจาก Google Apps Script
+ */
+
+/**
+ * ฟังก์ชันสำหรับกดอนุญาตสิทธิ์ UrlFetchApp (กดเรียกใช้ฟังก์ชันนี้ 1 ครั้งเพื่อปลดล็อกสิทธิ์)
+ */
+function requestLinePermission() {
+  var url = "https://api.line.me/v2/bot/info";
+  var options = {
+    headers: { "Authorization": "Bearer " + LINE_CHANNEL_ACCESS_TOKEN },
+    muteHttpExceptions: true
+  };
+  var res = UrlFetchApp.fetch(url, options);
+  Logger.log("Permission granted successfully! Response: " + res.getResponseCode());
+  return "สิทธิ์การส่ง LINE ได้รับการอนุญาตเรียบร้อยแล้ว!";
+}
+
+function testSendLineNotification() {
+  Logger.log("=== ทดสอบส่งข้อความเข้ากลุ่ม LINE ===");
+  var sampleData = {
+    empId: "พนักงานทดสอบระบบ",
+    items: [
+      [new Date(), "พนักงานทดสอบระบบ", "กล่องบรรจุภัณฑ์", "PKB19-030052", "กล่องลูกฟูกฝาชน Size30x52x20 cm 5ชั้น (NO.19)", "2", "มัด", "ทดสอบแจ้งเตือนผ่านกลุ่มสำเร็จ"]
+    ],
+    timestamp: Utilities.formatDate(new Date(), "Asia/Bangkok", "dd/MM/yyyy, HH:mm:ss")
+  };
+  
+  sendLineRequisitionNotification(sampleData);
+  Logger.log("ส่งข้อมูลทดสอบเข้ากลุ่มเรียบร้อยแล้ว");
+  return "ส่งข้อมูลทดสอบเข้ากลุ่มเรียบร้อยแล้ว";
+}
+
+/**
+ * ดึงข้อมูลผู้ใช้งานที่กำลังเปิด Web App (Gmail และชื่อผู้ใช้)
+ */
+function getCurrentUser() {
+  var email = "";
+  try {
+    email = Session.getActiveUser().getEmail();
+  } catch (e) {
+    Logger.log("Error getting active user: " + e.message);
+  }
+  
+  // หมายเหตุ: สำหรับ Web App ที่เข้าถึงจากภายนอกหรือมือถือ Session.getActiveUser() อาจเป็นค่าว่าง
+  // ห้ามใช้ Session.getEffectiveUser() แทน เพราะจะกลายเป็นอีเมลของเจ้าของสคริปต์ (Developer)
+  
+  var displayName = "";
+  if (email && email.indexOf("@") !== -1) {
+    displayName = email.split("@")[0];
+  } else {
+    displayName = "ผู้ใช้งานระบบ";
+  }
+  
+  return {
+    email: email || "",
+    displayName: displayName
+  };
+}
+
+/**
+ * ตรวจสอบว่า Gmail ของผู้ใช้งานปัจจุบัน ได้ลงทะเบียนผูกชื่อพนักงานไว้ในชีท 'Users' หรือยัง
+ * รองรับ clientEmail ที่บันทึกไว้ในเบราว์เซอร์ (localStorage) กรณีเปิดผ่านมือถือ/LINE ที่ Google ซ่อนอีเมล
+ */
+function checkUserRegistration(clientEmail) {
+  var user = getCurrentUser();
+  var email = (user.email && user.email.indexOf("@") !== -1) ? user.email : (clientEmail ? String(clientEmail).trim().toLowerCase() : "");
+  
+  if (!email || email.indexOf("@") === -1) {
+    return { 
+      isRegistered: false, 
+      email: "", 
+      detectedEmail: user.email || "", 
+      empName: "" 
+    };
+  }
+  
+  var ss = getSpreadsheet();
+  var sheet = ss.getSheetByName(USERS_SHEET_NAME);
+  
+  // ถ้ายังไม่มีชีท Users ให้สร้างอัตโนมัติพร้อมหัวตาราง
+  if (!sheet) {
+    sheet = ss.insertSheet(USERS_SHEET_NAME);
+    sheet.appendRow([
+      "Gmail (อีเมล)", 
+      "Employee Name (ชื่อพนักงาน)", 
+      "Role / Department (แผนก/ตำแหน่ง)", 
+      "Registered At (เวลาลงทะเบียน)"
+    ]);
+    return { 
+      isRegistered: false, 
+      email: email, 
+      detectedEmail: user.email || "", 
+      empName: "" 
+    };
+  }
+  
+  var lastRow = sheet.getLastRow();
+  if (lastRow <= 1) {
+    return { 
+      isRegistered: false, 
+      email: email, 
+      detectedEmail: user.email || "", 
+      empName: "" 
+    };
+  }
+  
+  var values = sheet.getRange(2, 1, lastRow - 1, 4).getValues();
+  for (var i = 0; i < values.length; i++) {
+    var rowEmail = values[i][0] ? String(values[i][0]).trim().toLowerCase() : "";
+    if (rowEmail === email.trim().toLowerCase()) {
+      return {
+        isRegistered: true,
+        email: email,
+        detectedEmail: user.email || "",
+        empName: values[i][1] ? String(values[i][1]).trim() : "",
+        role: values[i][2] ? String(values[i][2]).trim() : "Staff"
+      };
+    }
+  }
+  
+  return { 
+    isRegistered: false, 
+    email: email, 
+    detectedEmail: user.email || "", 
+    empName: "" 
+  };
+}
+
+/**
+ * บันทึกการผูกชื่อพนักงานเข้ากับ Gmail ลงในชีท 'Users'
+ * รองรับ customEmail เมื่อผู้ใช้งานพิมพ์ Gmail เองในกรณีที่อุปกรณ์/เบราว์เซอร์ไม่ส่ง ActiveUser
+ */
+function registerUser(empName, role, customEmail) {
+  var user = getCurrentUser();
+  var email = (user.email && user.email.indexOf("@") !== -1) ? user.email : (customEmail ? String(customEmail).trim().toLowerCase() : "");
+  
+  if (!email || email.indexOf("@") === -1) {
+    return { 
+      status: "error", 
+      message: "ไม่สามารถระบุ Gmail ได้ กรุณากรอกบัญชี Gmail ให้ถูกต้อง (เช่น yourname@gmail.com)" 
+    };
+  }
+  
+  if (!empName || String(empName).trim() === "") {
+    return { status: "error", message: "กรุณาระบุชื่อพนักงาน" };
+  }
+  
+  var cleanName = String(empName).trim();
+  var cleanRole = role ? String(role).trim() : "Staff (พนักงาน)";
+  
+  var ss = getSpreadsheet();
+  var sheet = ss.getSheetByName(USERS_SHEET_NAME);
+  
+  if (!sheet) {
+    sheet = ss.insertSheet(USERS_SHEET_NAME);
+    sheet.appendRow([
+      "Gmail (อีเมล)", 
+      "Employee Name (ชื่อพนักงาน)", 
+      "Role / Department (แผนก/ตำแหน่ง)", 
+      "Registered At (เวลาลงทะเบียน)"
+    ]);
+  }
+  
+  // ตรวจสอบว่าเคยมีแถวของอีเมลนี้อยู่แล้วหรือไม่ ถ้ามีแล้ว ไม่อนุญาตให้เปลี่ยนชื่อ (1 Gmail ต่อ 1 ผู้เบิกถาวร)
+  var lastRow = sheet.getLastRow();
+  if (lastRow > 1) {
+    var values = sheet.getRange(2, 1, lastRow - 1, 2).getValues();
+    for (var i = 0; i < values.length; i++) {
+      var rowEmail = values[i][0] ? String(values[i][0]).trim().toLowerCase() : "";
+      if (rowEmail === email.trim().toLowerCase()) {
+        var existingName = values[i][1];
+        return { 
+          status: "error", 
+          message: "บัญชี Gmail นี้ได้ผูกกับพนักงาน '" + existingName + "' ไว้แล้ว และระบบไม่อนุญาตให้เปลี่ยนชื่อ (1 Gmail ต่อ 1 บัญชีผู้เบิกถาวร)",
+          isLocked: true,
+          email: email,
+          empName: existingName
+        };
+      }
+    }
+  }
+
+  // หากเป็นผู้ใช้งานใหม่ บันทึกผูกบัญชีถาวร
+  sheet.appendRow([email, cleanName, cleanRole, new Date()]);
+  
+  return { 
+    status: "success", 
+    message: "ผูกชื่อพนักงานเรียบร้อยแล้ว (1 Gmail ต่อ 1 ชื่อผู้เบิกถาวร)", 
+    email: email, 
+    empName: cleanName 
+  };
+}
+
+/**
+ * ดึงข้อมูลรายการสินค้าทั้งหมดจากชีท 'Data'
+ * คอลัมน์: A=รหัสสินค้า, B=ชื่อสินค้า, C=หน่วย, D=หมวด
+ */
+function getMaterialData() {
+  var ss = getSpreadsheet();
+  var sheet = getDataSheet(ss);
+  
+  if (!sheet) return [];
+  
+  var lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return [];
+  
+  var lastCol = Math.max(6, sheet.getLastColumn());
+  var values = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+  var items = [];
+  
+  for (var j = 0; j < values.length; j++) {
+    var sku = values[j][0] != null ? String(values[j][0]).trim() : "";
+    var name = values[j][1] != null ? String(values[j][1]).trim() : "";
+    var unit = values[j][2] != null ? String(values[j][2]).trim() : "";
+    var category = values[j][3] != null ? String(values[j][3]).trim() : "";
+    
+    // คอลัมน์ F (Index 5) ลิงก์รูปภาพใน Google Drive
+    var rawImg = "";
+    if (values[j][5] != null && String(values[j][5]).trim() !== "") {
+      rawImg = String(values[j][5]).trim();
+    } else if (values[j][4] != null && String(values[j][4]).trim().indexOf("drive.google.com") !== -1) {
+      rawImg = String(values[j][4]).trim();
+    }
+    var imageUrl = formatDriveImageUrl(rawImg);
+    
+    if (sku !== "" || name !== "") {
+      items.push({
+        sku: sku,
+        name: name,
+        unit: unit,
+        category: category,
+        imageUrl: imageUrl
+      });
+    }
+  }
+  
+  return items;
+}
+
+// ฟังก์ชันแปลงข้อความวันเวลาให้เป็น Date Object แบบครอบคลุมทุกรูปแบบ (ป้องกันปัญหา Comma ไม่มีวรรค, ค.ศ., พ.ศ.)
+function parseUniversalDate(dateInput) {
+  if (!dateInput) return null;
+  if (dateInput instanceof Date) {
+    if (isNaN(dateInput.getTime())) return null;
+    var y = dateInput.getFullYear();
+    if (y > 2400) {
+      var fixed = new Date(dateInput.getTime());
+      fixed.setFullYear(y - 543);
+      return fixed;
+    }
+    return dateInput;
+  }
+  var str = String(dateInput).trim();
+  if (!str || str === "-") return null;
+
+  // แทนที่ลูกน้ำด้วยช่องว่าง ป้องกันกรณี 4/11/2026,17:03:01 รวมตัวเลขเป็นปี 202617
+  str = str.replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
+
+  // แบบ DD/MM/YYYY หรือ DD-MM-YYYY พร้อมเวลา
+  var dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+  if (dmyMatch) {
+    var day = parseInt(dmyMatch[1], 10);
+    var month = parseInt(dmyMatch[2], 10) - 1;
+    var year = parseInt(dmyMatch[3], 10);
+    if (year < 100) year += 2000;
+    if (year > 2400) year -= 543; // พ.ศ. -> ค.ศ.
+    var hour = dmyMatch[4] ? parseInt(dmyMatch[4], 10) : 0;
+    var min = dmyMatch[5] ? parseInt(dmyMatch[5], 10) : 0;
+    var sec = dmyMatch[6] ? parseInt(dmyMatch[6], 10) : 0;
+    return new Date(year, month, day, hour, min, sec);
+  }
+
+  // แบบ YYYY-MM-DD หรือ YYYY/MM/DD พร้อมเวลา
+  var ymdMatch = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+  if (ymdMatch) {
+    var year = parseInt(ymdMatch[1], 10);
+    var month = parseInt(ymdMatch[2], 10) - 1;
+    var day = parseInt(ymdMatch[3], 10);
+    if (year > 2400) year -= 543;
+    var hour = ymdMatch[4] ? parseInt(ymdMatch[4], 10) : 0;
+    var min = ymdMatch[5] ? parseInt(ymdMatch[5], 10) : 0;
+    var sec = ymdMatch[6] ? parseInt(ymdMatch[6], 10) : 0;
+    return new Date(year, month, day, hour, min, sec);
+  }
+
+  var parsed = new Date(str);
+  if (!isNaN(parsed.getTime())) {
+    var yr = parsed.getFullYear();
+    if (yr > 2400) parsed.setFullYear(yr - 543);
+    return parsed;
+  }
+  return null;
+}
+
+function getRequisitionHistory(limit) {
+  var ss = getSpreadsheet();
+  var sheet = ss.getSheetByName(SHEET_NAME);
+  if (!sheet) return [];
+  
+  var lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return [];
+  
+  // เพิ่มขีดจำกัดเป็น 2000 แถว เพื่อให้ครอบคลุมข้อมูลประวัติทั้งหมด ป้องกันข้อมูลตกหล่นเวลาสั่งสินค้า
+  var maxRows = limit || 2000;
+  var startRow = Math.max(2, lastRow - maxRows + 1);
+  var numRows = lastRow - startRow + 1;
+  
+  var values = sheet.getRange(startRow, 1, numRows, 8).getValues();
+  var history = [];
+  
+  for (var i = 0; i < values.length; i++) {
+    var row = values[i];
+    var ts = row[0];
+    var dateStr = "";
+    var rawTime = null;
+    if (ts instanceof Date) {
+      dateStr = Utilities.formatDate(ts, "Asia/Bangkok", "dd/MM/yyyy, HH:mm:ss");
+      var d = parseUniversalDate(ts);
+      rawTime = d ? d.getTime() : ts.getTime();
+    } else {
+      dateStr = String(ts || "-");
+      var d = parseUniversalDate(dateStr);
+      if (d) rawTime = d.getTime();
+    }
+    
+    history.push({
+      timestamp: dateStr,
+      rawTime: rawTime,
+      empId: String(row[1] || "-"),
+      category: String(row[2] || "-"),
+      sku: String(row[3] || "-"),
+      itemName: String(row[4] || "-"),
+      qty: String(row[5] || "-"),
+      unit: String(row[6] || "-"),
+      remarks: String(row[7] || "-")
+    });
+  }
+  
+  // เรียงลำดับจากวันที่ก่อนขึ้นก่อนเสมอ (ลำดับที่ 1 คือวันที่ก่อนหน้า เรียงไปเรื่อยๆ จนถึงวันที่ล่าสุด)
+  history.sort(function(a, b) {
+    return (a.rawTime || 0) - (b.rawTime || 0);
+  });
+  
+  return history;
+}
+
+function recordTransaction(data) {
+  var ss = getSpreadsheet();
+  var sheet = ss.getSheetByName(SHEET_NAME);
+  
+  // ถ้ายังไม่มีชีทนี้ ให้สร้างอัตโนมัติพร้อมหัวตาราง
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_NAME);
+    sheet.appendRow([
+      "Timestamp (เวลาบันทึก)", 
+      "Employee ID / Name (รหัส/ชื่อผู้เบิก)", 
+      "Category (หมวดหมู่)", 
+      "SKU Code (รหัสสินค้า)", 
+      "Item Name (ชื่อสินค้า)", 
+      "Quantity (จำนวน)", 
+      "Unit (หน่วย)", 
+      "Remarks (หมายเหตุ)"
+    ]);
+  }
+  
+  // ตรวจสอบ fallback: ถ้าหมวดหมู่หรือหน่วยไม่มีค่า ให้ค้นหาจากชีท Data อัตโนมัติ
+  if (!data.category || !data.unit) {
+    try {
+      var materials = getMaterialData();
+      for (var i = 0; i < materials.length; i++) {
+        var matchSku = data.sku && materials[i].sku && (materials[i].sku.toLowerCase() === String(data.sku).trim().toLowerCase());
+        var matchName = data.itemName && materials[i].name && (materials[i].name.toLowerCase() === String(data.itemName).trim().toLowerCase());
+        if (matchSku || matchName) {
+          if (!data.category) data.category = materials[i].category;
+          if (!data.unit) data.unit = materials[i].unit;
+          break;
+        }
+      }
+    } catch(e) {
+      Logger.log("Fallback lookup error: " + e.message);
+    }
+  }
+  
+  var now = new Date();
+  var timestamp = Utilities.formatDate(now, "Asia/Bangkok", "dd/MM/yyyy, HH:mm:ss");
+  sheet.appendRow([
+    timestamp,
+    data.empId,
+    data.category || "-",
+    data.sku,
+    data.itemName,
+    data.qty,
+    data.unit || "-",
+    data.remarks
+  ]);
+  
+  // กำหนดรูปแบบคอลัมน์ A ให้คงเวลา HH:mm:ss ไว้เสมอ
+  var lastRowSingle = sheet.getLastRow();
+  sheet.getRange(lastRowSingle, 1).setNumberFormat("@");
+
+  // ส่งแจ้งเตือนเข้ากลุ่ม LINE
+  try {
+    sendLineRequisitionNotification({
+      empId: data.empId,
+      items: [[timestamp, data.empId, data.category || "-", data.sku, data.itemName, data.qty, data.unit || "-", data.remarks]],
+      timestamp: timestamp
+    });
+  } catch(lineErr) {
+    Logger.log("LINE Notification failed: " + lineErr.message);
+  }
+
+  return { status: "success", message: "บันทึกข้อมูลสำเร็จเรียบร้อยครับ" };
+}
+
+/**
+ * บันทึกการเบิกหลายรายการพร้อมกันในครั้งเดียว (Batch Transactions)
+ */
+function recordBatchTransactions(batchData) {
+  var ss = getSpreadsheet();
+  var sheet = ss.getSheetByName(SHEET_NAME);
+  
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_NAME);
+    sheet.appendRow([
+      "Timestamp (เวลาบันทึก)", 
+      "Employee ID / Name (รหัส/ชื่อผู้เบิก)", 
+      "Category (หมวดหมู่)", 
+      "SKU Code (รหัสสินค้า)", 
+      "Item Name (ชื่อสินค้า)", 
+      "Quantity (จำนวน)", 
+      "Unit (หน่วย)", 
+      "Remarks (หมายเหตุ)"
+    ]);
+  }
+
+  var items = batchData.items || [];
+  if (!items || items.length === 0) {
+    return { status: "error", message: "ไม่พบรายการสินค้าที่จะบันทึก" };
+  }
+
+  var materials = [];
+  try {
+    materials = getMaterialData();
+  } catch(e) {}
+
+  var now = new Date();
+  var timestamp = Utilities.formatDate(now, "Asia/Bangkok", "dd/MM/yyyy, HH:mm:ss");
+  var rowsToAppend = [];
+
+  for (var i = 0; i < items.length; i++) {
+    var item = items[i];
+    
+    // Fallback: ถ้าหมวดหมู่หรือหน่วยไม่มีค่า ให้ค้นหาจากชีท Data อัตโนมัติ
+    if (!item.category || !item.unit) {
+      for (var m = 0; m < materials.length; m++) {
+        var matchSku = item.sku && materials[m].sku && (materials[m].sku.toLowerCase() === String(item.sku).trim().toLowerCase());
+        var matchName = item.itemName && materials[m].name && (materials[m].name.toLowerCase() === String(item.itemName).trim().toLowerCase());
+        if (matchSku || matchName) {
+          if (!item.category) item.category = materials[m].category;
+          if (!item.unit) item.unit = materials[m].unit;
+          break;
+        }
+      }
+    }
+
+    rowsToAppend.push([
+      timestamp,
+      batchData.empId,
+      item.category || "-",
+      item.sku,
+      item.itemName,
+      item.qty,
+      item.unit || "-",
+      item.remarks || "-"
+    ]);
+  }
+
+  var lastRow = sheet.getLastRow();
+  sheet.getRange(lastRow + 1, 1, rowsToAppend.length, 8).setValues(rowsToAppend);
+  
+  // กำหนดรูปแบบคอลัมน์ A ให้แสดงวันที่และเวลาเสมอ (dd/MM/yyyy, HH:mm:ss)
+  sheet.getRange(lastRow + 1, 1, rowsToAppend.length, 1).setNumberFormat("@");
+
+  // ส่งแจ้งเตือนเข้ากลุ่ม LINE
+  try {
+    sendLineRequisitionNotification({
+      empId: batchData.empId,
+      items: rowsToAppend,
+      timestamp: timestamp
+    });
+  } catch(lineErr) {
+    Logger.log("LINE Notification failed: " + lineErr.message);
+  }
+
+  return { 
+    status: "success", 
+    message: "บันทึกรายการเบิกทั้งหมด " + rowsToAppend.length + " รายการสำเร็จเรียบร้อยครับ",
+    count: rowsToAppend.length
+  };
+}
+
+// ==========================================
+// ระบบตรวจนับสต็อกประจำสัปดาห์ (Weekly Stock Inventory)
+// ==========================================
+
+/**
+ * ดึงข้อมูลสินค้าทั้งหมดพร้อมยอดคงเหลือล่าสุดสำหรับหน้านับสต็อก
+ */
+
+/**
+ * แปลงลิงก์ Google Drive (เช่น https://drive.google.com/file/d/XXX/view) 
+ * ให้เป็นลิงก์ภาพ CDN ที่สามารถแสดงผลในแท็ก <img> ได้โดยตรง
+ */
+function formatDriveImageUrl(url) {
+  if (!url) return "";
+  var str = String(url).trim();
+  if (!str) return "";
+  var id = "";
+  var matchD = str.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  if (matchD) {
+    id = matchD[1];
+  } else if (str.indexOf("id=") !== -1) {
+    var matchId = str.match(/id=([a-zA-Z0-9_-]+)/);
+    if (matchId) id = matchId[1];
+  }
+  if (id) {
+    return "https://lh3.googleusercontent.com/d/" + id;
+  }
+  return str;
+}
+
+function getStockCountingData() {
+  var ss = getSpreadsheet();
+  if (!ss) return { items: [], lastCountedDate: "" };
+
+  var dataSheet = getDataSheet(ss);
+  if (!dataSheet) return { items: [], lastCountedDate: "" };
+
+  var lastRow = dataSheet.getLastRow();
+  if (lastRow <= 1) return { items: [], lastCountedDate: "" };
+
+  // อ่านข้อมูลชีท Data (gid=0): คอลัมน์ A=รหัส SKU, B=ชื่อสินค้า, C=หน่วย, D=หมวดหมู่, E=รายละเอียด, F=ลิงก์รูปภาพ Google Drive
+  var lastCol = Math.max(6, dataSheet.getLastColumn());
+  var values = dataSheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+  
+  // สร้าง Dictionary เก็บยอดนับล่าสุดของสินค้าแต่ละตัวจากชีท 'ประวัติการนับสต๊อค'
+  var latestStockMap = {};
+  var stockHistorySheet = ss.getSheetByName(STOCK_HISTORY_SHEET_NAME);
+  if (stockHistorySheet && stockHistorySheet.getLastRow() > 1) {
+    var histLastRow = stockHistorySheet.getLastRow();
+    // คอลัมน์: A=ลำดับ, B=วันเวลา, C=ผู้ตรวจนับ, D=SKU, E=ชื่อ, F=หมวด, G=ยอดนับได้, H=หน่วย, I=รอบสัปดาห์
+    var histValues = stockHistorySheet.getRange(2, 1, histLastRow - 1, 9).getValues();
+    for (var h = 0; h < histValues.length; h++) {
+      var hSku = histValues[h][3] ? String(histValues[h][3]).trim().toLowerCase() : "";
+      var hCounted = histValues[h][6];
+      var hDate = histValues[h][1];
+      if (hSku) {
+        latestStockMap[hSku] = {
+          counted: (hCounted !== "" && !isNaN(hCounted)) ? Number(hCounted) : 0,
+          dateStr: String(hDate || "")
+        };
+      }
+    }
+  }
+
+  var items = [];
+  for (var i = 0; i < values.length; i++) {
+    var sku = values[i][0] != null ? String(values[i][0]).trim() : "";
+    var name = values[i][1] != null ? String(values[i][1]).trim() : "";
+    var unit = values[i][2] != null ? String(values[i][2]).trim() : "ชิ้น";
+    var category = values[i][3] != null ? String(values[i][3]).trim() : "ทั่วไป";
+    
+    // คอลัมน์ F (Index 5) หรือ คอลัมน์ E (Index 4) สำหรับลิงก์รูปภาพ Google Drive
+    var rawImg = "";
+    if (values[i][5] != null && String(values[i][5]).trim() !== "") {
+      rawImg = String(values[i][5]).trim();
+    } else if (values[i][4] != null && String(values[i][4]).trim().indexOf("drive.google.com") !== -1) {
+      rawImg = String(values[i][4]).trim();
+    }
+    var imageUrl = formatDriveImageUrl(rawImg);
+
+    if (sku !== "" || name !== "") {
+      var skuKey = sku.toLowerCase();
+      var stockInfo = latestStockMap[skuKey] || { counted: 0, dateStr: "-" };
+      
+      items.push({
+        id: i + 1,
+        sku: sku,
+        name: name,
+        unit: unit,
+        category: category,
+        imageUrl: imageUrl,
+        lastCounted: stockInfo.counted,
+        lastDateStr: stockInfo.dateStr
+      });
+    }
+  }
+
+  return { items: items };
+}
+
+
+/**
+ * ค้นหาหรือสร้างชีทบันทึกประวัติการตรวจนับสต็อก ป้องกันปัญหาตัวสะกด ค/ก หรือเว้นวรรค
+ */
+function getStockHistorySheet(ss) {
+  if (!ss) ss = getSpreadsheet();
+  var sheet = ss.getSheetByName(STOCK_HISTORY_SHEET_NAME);
+  if (!sheet) {
+    var sheets = ss.getSheets();
+    for (var i = 0; i < sheets.length; i++) {
+      var sName = sheets[i].getName().trim().toLowerCase();
+      if (sName === STOCK_HISTORY_SHEET_NAME.toLowerCase() || 
+          sName === "ประวัติการนับสต็อก" || 
+          sName.indexOf("นับสต๊อค") !== -1 || 
+          sName.indexOf("นับสต็อก") !== -1) {
+        return sheets[i];
+      }
+    }
+    // ถ้ายังไม่มีชีทนี้ ให้สร้างใหม่
+    try {
+      sheet = ss.insertSheet(STOCK_HISTORY_SHEET_NAME);
+      sheet.appendRow([
+        "ลำดับ",
+        "วัน-เวลาที่นับ",
+        "ผู้ตรวจนับ",
+        "รหัสสินค้า SKU",
+        "ชื่อสินค้า",
+        "หมวดหมู่",
+        "ยอดที่นับได้ (คงเหลือจริง)",
+        "หน่วย",
+        "สัปดาห์/รอบที่นับ"
+      ]);
+    } catch(e) {
+      sheets = ss.getSheets();
+      for (var j = 0; j < sheets.length; j++) {
+        if (sheets[j].getName().indexOf("สต็อก") !== -1 || sheets[j].getName().indexOf("สต๊อค") !== -1) {
+          return sheets[j];
+        }
+      }
+    }
+  }
+  return sheet;
+}
+
+
+/**
+ * ดึงข้อมูลประวัติการตรวจนับสต็อกย้อนหลัง จากชีท 'ประวัติการนับสต๊อค'
+ */
+function getStockCountingHistory(limit) {
+  var ss = getSpreadsheet();
+  if (!ss) return [];
+  
+  var sheet = getStockHistorySheet(ss);
+  if (!sheet) return [];
+  
+  var lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return [];
+  
+  var maxRows = limit || 2000;
+  var startRow = Math.max(2, lastRow - maxRows + 1);
+  var numRows = lastRow - startRow + 1;
+  
+  // คอลัมน์ 1-9: ลำดับ, วันเวลา, ผู้ตรวจนับ, SKU, ชื่อสินค้า, หมวดหมู่, ยอดนับได้, หน่วย, สัปดาห์
+  var values = sheet.getRange(startRow, 1, numRows, 9).getValues();
+  var history = [];
+  
+  for (var i = 0; i < values.length; i++) {
+    var row = values[i];
+    var ts = row[1];
+    var dateStr = "";
+    var rawTime = null;
+    if (ts instanceof Date) {
+      dateStr = Utilities.formatDate(ts, "Asia/Bangkok", "dd/MM/yyyy, HH:mm:ss");
+      var d = parseUniversalDate(ts);
+      rawTime = d ? d.getTime() : ts.getTime();
+    } else {
+      dateStr = String(ts || "-");
+      var d = parseUniversalDate(dateStr);
+      if (d) rawTime = d.getTime();
+    }
+    
+    history.push({
+      seq: row[0] || (i + 1),
+      timestamp: dateStr,
+      rawTime: rawTime,
+      countedBy: String(row[2] || "-"),
+      sku: String(row[3] || "-"),
+      name: String(row[4] || "-"),
+      category: String(row[5] || "-"),
+      counted: (row[6] !== "" && !isNaN(row[6])) ? Number(row[6]) : 0,
+      unit: String(row[7] || "ชิ้น"),
+      weekCycle: String(row[8] || "-")
+    });
+  }
+  
+  // เรียงลำดับจากวันที่ก่อนขึ้นก่อนเสมอ (ลำดับที่ 1 คือวันที่ก่อนหน้า เรียงไปเรื่อยๆ จนถึงวันที่ล่าสุด)
+  history.sort(function(a, b) {
+    return (a.rawTime || 0) - (b.rawTime || 0);
+  });
+  
+  return history;
+}
+
+function recordBatchStockCounting(stockPayload) {
+  try {
+    var ss = getSpreadsheet();
+    if (!ss) {
+      return { status: "error", message: "ไม่สามารถเปิด Google Spreadsheet ได้ กรุณาตรวจสอบสิทธิ์การเข้าถึง" };
+    }
+
+    var sheet = getStockHistorySheet(ss);
+    if (!sheet) {
+      return { status: "error", message: "ไม่สามารถเข้าถึงชีท 'ประวัติการนับสต๊อค' ได้" };
+    }
+
+    var items = (stockPayload && stockPayload.items) ? stockPayload.items : [];
+    if (!items || items.length === 0) {
+      return { status: "error", message: "ไม่พบรายการสินค้าที่ระบุยอดตรวจนับ กรุณาระบุจำนวนอย่างน้อย 1 รายการ" };
+    }
+
+    var now = new Date();
+    var timestamp = Utilities.formatDate(now, "Asia/Bangkok", "dd/MM/yyyy, HH:mm:ss");
+    
+    // คำนวณหมายเลขสัปดาห์ของปี (Week Number) เช่น W45/2026
+    var firstDayOfYear = new Date(now.getFullYear(), 0, 1);
+    var pastDaysOfYear = (now - firstDayOfYear) / 86400000;
+    var weekNumber = Math.ceil((pastDaysOfYear + firstDayOfYear.getDay() + 1) / 7);
+    var weekCycleStr = "W" + weekNumber + "/" + now.getFullYear();
+
+    var lastRow = sheet.getLastRow();
+    if (lastRow < 1) {
+      sheet.appendRow([
+        "ลำดับ",
+        "วัน-เวลาที่นับ",
+        "ผู้ตรวจนับ",
+        "รหัสสินค้า SKU",
+        "ชื่อสินค้า",
+        "หมวดหมู่",
+        "ยอดที่นับได้ (คงเหลือจริง)",
+        "หน่วย",
+        "สัปดาห์/รอบที่นับ"
+      ]);
+      lastRow = 1;
+    }
+
+    var startSeq = Math.max(1, lastRow); // เลขลำดับต่อเนื่อง 1, 2, 3...
+    var rowsToAppend = [];
+
+    // ใช้ appendRow สำหรับแต่ละแถวเพื่อความปลอดภัย 100% ไม่เกิดปัญหา Coordinates out of bounds
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      var rowData = [
+        startSeq + i,
+        timestamp,
+        stockPayload.countedBy || "ไม่ระบุผู้ตรวจนับ",
+        String(it.sku || "-"),
+        String(it.name || "-"),
+        String(it.category || "-"),
+        Number(it.counted) || 0,
+        String(it.unit || "ชิ้น"),
+        weekCycleStr
+      ];
+      rowsToAppend.push(rowData);
+      sheet.appendRow(rowData);
+    }
+
+    // กำหนดรูปแบบคอลัมน์ B (Timestamp) เป็น Text '@' เพื่อคงเวลาไว้เสมอ
+    try {
+      var newLastRow = sheet.getLastRow();
+      if (newLastRow >= 2) {
+        var startFormatRow = Math.max(2, newLastRow - rowsToAppend.length + 1);
+        sheet.getRange(startFormatRow, 2, rowsToAppend.length, 1).setNumberFormat("@");
+      }
+    } catch(fmtErr) {
+      Logger.log("Format timestamp column failed: " + fmtErr.message);
+    }
+
+    // ส่งแจ้งเตือนรายงานการนับสต็อกเข้ากลุ่ม LINE
+    try {
+      sendLineStockNotification({
+        countedBy: stockPayload.countedBy,
+        weekCycle: weekCycleStr,
+        items: rowsToAppend,
+        timestamp: timestamp
+      });
+    } catch(lineErr) {
+      Logger.log("LINE Stock Notification failed: " + lineErr.message);
+    }
+
+    return {
+      status: "success",
+      message: "บันทึกข้อมูลการตรวจนับสต็อก " + rowsToAppend.length + " รายการเรียบร้อยแล้วครับ",
+      count: rowsToAppend.length
+    };
+  } catch (err) {
+    Logger.log("recordBatchStockCounting Error: " + err.message);
+    return {
+      status: "error",
+      message: "เกิดข้อผิดพลาดในการบันทึกลงชีท: " + err.message
+    };
+  }
+}
+
+function sendLineStockNotification(info) {
+  var token = LINE_CHANNEL_ACCESS_TOKEN;
+  var targetId = LINE_GROUP_ID;
+
+  if (!token || !targetId) {
+    Logger.log("LINE Notification: Token หรือ Group ID ยังไม่ได้กำหนด");
+    return;
+  }
+
+  var totalCountedUnits = 0;
+  var itemsText = "";
+
+  for (var i = 0; i < info.items.length; i++) {
+    var row = info.items[i];
+    var sku = row[3] || "-";
+    var name = row[4] || "-";
+    var countedQty = row[6] || 0;
+    var unit = (row[7] && row[7] !== "-") ? (" " + row[7]) : "";
+
+    totalCountedUnits += (Number(countedQty) || 0);
+    itemsText += (i + 1) + ". [" + sku + "] " + name + " = " + Number(countedQty).toLocaleString() + unit + "\n";
+  }
+
+  var message = "📊 [รายงานตรวจนับสต็อกประจำสัปดาห์]\n" +
+                "━━━━━━━━━━━━━━━━━━━━\n" +
+                "👤 ผู้ตรวจนับ: " + (info.countedBy || "-") + "\n" +
+                "📅 รอบสัปดาห์: " + (info.weekCycle || "-") + " (" + info.timestamp + ")\n" +
+                "📦 รายการที่นับ: " + info.items.length + " รายการ (รวม " + totalCountedUnits.toLocaleString() + " ชิ้น)\n" +
+                "━━━━━━━━━━━━━━━━━━━━\n" +
+                "สรุปยอดคงเหลือจริง:\n" +
+                itemsText +
+                "━━━━━━━━━━━━━━━━━━━━\n" +
+                "✅ บันทึกลงชีท 'ประวัติการนับสต๊อค' เรียบร้อยแล้ว";
+
+  var url = "https://api.line.me/v2/bot/message/push";
+  var options = {
+    method: "post",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + token
+    },
+    payload: JSON.stringify({
+      to: targetId,
+      messages: [{
+        type: "text",
+        text: message
+      }]
+    }),
+    muteHttpExceptions: true
+  };
+
+  try {
+    var res = UrlFetchApp.fetch(url, options);
+    Logger.log("LINE Stock Notification Status: " + res.getResponseCode());
+  } catch(err) {
+    Logger.log("LINE Stock Push Error: " + err.message);
+  }
+}

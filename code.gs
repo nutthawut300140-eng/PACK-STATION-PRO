@@ -89,11 +89,12 @@ function doGet(e) {
 
   if (page === 'stock') {
     const boxParam = (e && e.parameter && e.parameter.box) ? e.parameter.box : '';
+    const userParam = (e && e.parameter && e.parameter.user) ? e.parameter.user : '';
     return HtmlService.createTemplateFromFile('Stock').evaluate()
-      .setTitle('Stock Manager · Pack Station Pro')
+      .setTitle('Consumables & Stock · Pack Station Pro')
       .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
       .addMetaTag('viewport', 'width=device-width, initial-scale=1')
-      .append(`<script>window._targetBox = ${JSON.stringify(boxParam)};<\/script>`);
+      .append(`<script>window._targetBox = ${JSON.stringify(boxParam)}; window._loggedUser = ${JSON.stringify(userParam)};<\/script>`);
   }
 
   return HtmlService.createTemplateFromFile('Index').evaluate()
@@ -114,8 +115,10 @@ function getScriptUrl() {
   return ScriptApp.getService().getUrl();
 }
 
-function getStockUrl() {
-  return ScriptApp.getService().getUrl() + '?page=stock';
+function getStockUrl(userName) {
+  const base = ScriptApp.getService().getUrl() + '?page=stock';
+  if (userName) return base + '&user=' + encodeURIComponent(String(userName).trim());
+  return base;
 }
 
 function getStockReportUrl() {
@@ -2204,4 +2207,394 @@ function clearTestBillRounds() {
   }
   Logger.log('🧹 ลบข้อมูลทดสอบ [TEST] ออกแล้ว ' + deleted + ' แถว');
   return { success: true, deleted };
+}
+
+
+// ============================================================
+// 📦 ระบบเบิก-จ่ายวัสดุสิ้นเปลือง & นับสต็อกรายสัปดาห์ (Consumables Module)
+// ใช้แทนหน้า Stock เดิม เชื่อมต่อไฟล์ฐานข้อมูลวัสดุสิ้นเปลือง
+// ============================================================
+const CONS_SPREADSHEET_ID       = '1PMn_WzqdoHcL6Ewnply7uP_Oqsgad0b823DDT8AU3xw';
+const CONS_REQ_SHEET_NAME       = 'ประวัติการเบิกจ่าย';
+const CONS_DATA_SHEET_NAME      = 'Data';
+const CONS_STOCK_HIST_NAME      = 'ประวัติการนับสต๊อค';
+const CONS_LINE_ACCESS_TOKEN    = '0I/o+PEXRjItsUP4aZcOUL3AkWtlAW2VrJgZ7tA6yZK3MfqjJOXodgoL42uu8th33xnm2VW22Xoh2e2SMEi893u7jTcu9K8vbDXhzLJskzbTlSJvGoQXB7rJ/OTn/EC+VRv95VM9R44qDMuxo+JGKgdB04t89/1O/w1cDnyilFU=';
+const CONS_LINE_GROUP_ID        = 'Cf7238e6ce83a6c79853d06c523354347';
+
+function _consGetSpreadsheet() {
+  if (CONS_SPREADSHEET_ID) {
+    try {
+      const ss = SpreadsheetApp.openById(CONS_SPREADSHEET_ID);
+      if (ss) return ss;
+    } catch (e) {
+      Logger.log('cons openById error: ' + e.message);
+    }
+  }
+  return SpreadsheetApp.getActiveSpreadsheet();
+}
+
+function _consGetDataSheet(ss) {
+  if (!ss) ss = _consGetSpreadsheet();
+  if (!ss) return null;
+  let sheet = ss.getSheetByName(CONS_DATA_SHEET_NAME);
+  if (!sheet) {
+    const sheets = ss.getSheets();
+    sheet = sheets.find(s => s.getName().trim().toLowerCase() === CONS_DATA_SHEET_NAME.toLowerCase()) || sheets[0] || null;
+  }
+  return sheet;
+}
+
+function _consGetStockHistorySheet(ss) {
+  if (!ss) ss = _consGetSpreadsheet();
+  if (!ss) return null;
+  let sheet = ss.getSheetByName(CONS_STOCK_HIST_NAME);
+  if (!sheet) {
+    const sheets = ss.getSheets();
+    sheet = sheets.find(s => {
+      const n = s.getName().trim().toLowerCase();
+      return n === CONS_STOCK_HIST_NAME.toLowerCase() || n === 'ประวัติการนับสต็อก' || n.includes('นับสต๊อค') || n.includes('นับสต็อก');
+    }) || null;
+  }
+  if (!sheet) {
+    sheet = ss.insertSheet(CONS_STOCK_HIST_NAME);
+    sheet.appendRow([
+      'ลำดับ', 'วัน-เวลาที่นับ', 'ผู้ตรวจนับ', 'รหัสสินค้า SKU',
+      'ชื่อสินค้า', 'หมวดหมู่', 'ยอดที่นับได้ (คงเหลือจริง)', 'หน่วย', 'สัปดาห์/รอบที่นับ'
+    ]);
+  }
+  return sheet;
+}
+
+function _consFormatDriveImg(url) {
+  if (!url) return '';
+  const str = String(url).trim();
+  if (!str) return '';
+  let id = '';
+  const mD = str.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  if (mD) id = mD[1];
+  else if (str.indexOf('id=') !== -1) {
+    const mId = str.match(/id=([a-zA-Z0-9_-]+)/);
+    if (mId) id = mId[1];
+  }
+  return id ? ('https://lh3.googleusercontent.com/d/' + id) : str;
+}
+
+function _consParseDate(dateInput) {
+  if (!dateInput) return null;
+  if (dateInput instanceof Date) {
+    if (isNaN(dateInput.getTime())) return null;
+    const y = dateInput.getFullYear();
+    if (y > 2400) {
+      const fixed = new Date(dateInput.getTime());
+      fixed.setFullYear(y - 543);
+      return fixed;
+    }
+    return dateInput;
+  }
+  const str = String(dateInput).trim().replace(/,/g, ' ').replace(/\s+/g, ' ');
+  if (!str || str === '-') return null;
+  const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+  if (dmy) {
+    let yr = parseInt(dmy[3], 10);
+    if (yr < 100) yr += 2000;
+    if (yr > 2400) yr -= 543;
+    return new Date(yr, parseInt(dmy[2], 10) - 1, parseInt(dmy[1], 10), dmy[4] ? parseInt(dmy[4], 10) : 0, dmy[5] ? parseInt(dmy[5], 10) : 0, dmy[6] ? parseInt(dmy[6], 10) : 0);
+  }
+  const parsed = new Date(str);
+  if (!isNaN(parsed.getTime())) {
+    if (parsed.getFullYear() > 2400) parsed.setFullYear(parsed.getFullYear() - 543);
+    return parsed;
+  }
+  return null;
+}
+
+function _consPushLine(text) {
+  if (!CONS_LINE_ACCESS_TOKEN || !CONS_LINE_GROUP_ID) return;
+  try {
+    UrlFetchApp.fetch('https://api.line.me/v2/bot/message/push', {
+      method: 'post',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + CONS_LINE_ACCESS_TOKEN
+      },
+      payload: JSON.stringify({
+        to: CONS_LINE_GROUP_ID,
+        messages: [{ type: 'text', text: text }]
+      }),
+      muteHttpExceptions: true
+    });
+  } catch (err) {
+    Logger.log('CONS LINE Push Error: ' + err.message);
+  }
+}
+
+function getMaterialData() {
+  const ss = _consGetSpreadsheet();
+  const sheet = _consGetDataSheet(ss);
+  if (!sheet || sheet.getLastRow() <= 1) return [];
+
+  const lastCol = Math.max(6, sheet.getLastColumn());
+  const values = sheet.getRange(2, 1, sheet.getLastRow() - 1, lastCol).getValues();
+  const items = [];
+
+  for (let j = 0; j < values.length; j++) {
+    const sku = values[j][0] != null ? String(values[j][0]).trim() : '';
+    const name = values[j][1] != null ? String(values[j][1]).trim() : '';
+    const unit = values[j][2] != null ? String(values[j][2]).trim() : 'ชิ้น';
+    const category = values[j][3] != null ? String(values[j][3]).trim() : 'ทั่วไป';
+    let rawImg = '';
+    if (values[j][5] != null && String(values[j][5]).trim() !== '') rawImg = String(values[j][5]).trim();
+    else if (values[j][4] != null && String(values[j][4]).includes('drive.google.com')) rawImg = String(values[j][4]).trim();
+
+    if (sku || name) {
+      items.push({ sku, name, unit: unit || 'ชิ้น', category: category || 'ทั่วไป', imageUrl: _consFormatDriveImg(rawImg) });
+    }
+  }
+  return items;
+}
+
+function getRequisitionHistory(limit) {
+  const ss = _consGetSpreadsheet();
+  const sheet = ss ? ss.getSheetByName(CONS_REQ_SHEET_NAME) : null;
+  if (!sheet || sheet.getLastRow() <= 1) return [];
+
+  const lastRow = sheet.getLastRow();
+  const maxRows = limit || 2000;
+  const startRow = Math.max(2, lastRow - maxRows + 1);
+  const numRows = lastRow - startRow + 1;
+  const values = sheet.getRange(startRow, 1, numRows, 8).getValues();
+  const disp = sheet.getRange(startRow, 1, numRows, 1).getDisplayValues();
+  const history = [];
+
+  for (let i = 0; i < values.length; i++) {
+    const row = values[i];
+    const ts = row[0];
+    const dateStr = ts instanceof Date
+      ? Utilities.formatDate(ts, 'Asia/Bangkok', 'dd/MM/yyyy, HH:mm:ss')
+      : String(disp[i][0] || ts || '-');
+    const d = _consParseDate(ts instanceof Date ? ts : dateStr);
+    history.push({
+      timestamp: dateStr,
+      rawTime: d ? d.getTime() : 0,
+      empId: String(row[1] || '-'),
+      category: String(row[2] || '-'),
+      sku: String(row[3] || '-'),
+      itemName: String(row[4] || '-'),
+      qty: Number(row[5]) || 0,
+      unit: String(row[6] || '-'),
+      remarks: String(row[7] || '-')
+    });
+  }
+
+  history.sort((a, b) => (b.rawTime || 0) - (a.rawTime || 0));
+  return history;
+}
+
+function recordBatchTransactions(batchData) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+    const ss = _consGetSpreadsheet();
+    let sheet = ss.getSheetByName(CONS_REQ_SHEET_NAME);
+    if (!sheet) {
+      sheet = ss.insertSheet(CONS_REQ_SHEET_NAME);
+      sheet.appendRow([
+        'Timestamp (เวลาบันทึก)', 'Employee ID / Name (รหัส/ชื่อผู้เบิก)',
+        'Category (หมวดหมู่)', 'SKU Code (รหัสสินค้า)',
+        'Item Name (ชื่อสินค้า)', 'Quantity (จำนวน)', 'Unit (หน่วย)', 'Remarks (หมายเหตุ)'
+      ]);
+    }
+
+    const items = (batchData && batchData.items) ? batchData.items : [];
+    if (!items.length) return { status: 'error', message: 'ไม่พบรายการสินค้าที่จะบันทึก' };
+
+    const timestamp = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'dd/MM/yyyy, HH:mm:ss');
+    const empId = String((batchData && batchData.empId) || 'พนักงาน').trim();
+    const rowsToAppend = [];
+    let totalQty = 0;
+    let itemsText = '';
+
+    items.forEach((item, idx) => {
+      const qty = Number(item.qty) || 0;
+      totalQty += qty;
+      const unit = item.unit || '-';
+      const rem = item.remarks || '-';
+      rowsToAppend.push([
+        timestamp, empId, item.category || '-', item.sku || '-',
+        item.itemName || '-', qty, unit, rem
+      ]);
+      itemsText += `${idx + 1}. [${item.sku || '-'}] ${item.itemName || '-'} = ${qty} ${unit !== '-' ? unit : ''}${rem !== '-' ? ` (${rem})` : ''}\n`;
+    });
+
+    const startRow = sheet.getLastRow() + 1;
+    sheet.getRange(startRow, 1, rowsToAppend.length, 1).setNumberFormat('@');
+    sheet.getRange(startRow, 1, rowsToAppend.length, 8).setValues(rowsToAppend);
+
+    const msg =
+      `📦 แจ้งเตือนการเบิกวัสดุสิ้นเปลือง!\n` +
+      `━━━━━━━━━━━━━━━━━━━━\n` +
+      `👤 ผู้ขอเบิก: ${empId}\n` +
+      `📅 เวลา: ${timestamp}\n` +
+      `📊 สรุปยอด: ${items.length} รายการ (รวม ${totalQty.toLocaleString()} ชิ้น)\n` +
+      `━━━━━━━━━━━━━━━━━━━━\n` +
+      `${itemsText}` +
+      `━━━━━━━━━━━━━━━━━━━━\n` +
+      `✅ บันทึกลง Google Sheets เรียบร้อยแล้ว`;
+    _consPushLine(msg);
+
+    return { status: 'success', message: `บันทึกรายการเบิก ${rowsToAppend.length} รายการเรียบร้อยแล้ว`, count: rowsToAppend.length };
+  } catch (err) {
+    return { status: 'error', message: 'บันทึกไม่สำเร็จ: ' + err.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getStockCountingData() {
+  const ss = _consGetSpreadsheet();
+  if (!ss) return { items: [] };
+  const dataSheet = _consGetDataSheet(ss);
+  if (!dataSheet || dataSheet.getLastRow() <= 1) return { items: [] };
+
+  const lastCol = Math.max(6, dataSheet.getLastColumn());
+  const values = dataSheet.getRange(2, 1, dataSheet.getLastRow() - 1, lastCol).getValues();
+
+  const latestStockMap = {};
+  const histSheet = _consGetStockHistorySheet(ss);
+  if (histSheet && histSheet.getLastRow() > 1) {
+    const hRows = histSheet.getRange(2, 1, histSheet.getLastRow() - 1, 9).getValues();
+    const hDisp = histSheet.getRange(2, 2, histSheet.getLastRow() - 1, 1).getDisplayValues();
+    for (let h = 0; h < hRows.length; h++) {
+      const hSku = hRows[h][3] ? String(hRows[h][3]).trim().toLowerCase() : '';
+      if (!hSku) continue;
+      latestStockMap[hSku] = {
+        counted: (hRows[h][6] !== '' && !isNaN(hRows[h][6])) ? Number(hRows[h][6]) : 0,
+        dateStr: String(hDisp[h][0] || hRows[h][1] || '-'),
+        countedBy: String(hRows[h][2] || '-')
+      };
+    }
+  }
+
+  const items = [];
+  for (let i = 0; i < values.length; i++) {
+    const sku = values[i][0] != null ? String(values[i][0]).trim() : '';
+    const name = values[i][1] != null ? String(values[i][1]).trim() : '';
+    const unit = values[i][2] != null ? String(values[i][2]).trim() : 'ชิ้น';
+    const category = values[i][3] != null ? String(values[i][3]).trim() : 'ทั่วไป';
+    let rawImg = '';
+    if (values[i][5] != null && String(values[i][5]).trim() !== '') rawImg = String(values[i][5]).trim();
+    else if (values[i][4] != null && String(values[i][4]).includes('drive.google.com')) rawImg = String(values[i][4]).trim();
+
+    if (sku || name) {
+      const info = latestStockMap[sku.toLowerCase()] || { counted: 0, dateStr: '-', countedBy: '-' };
+      items.push({
+        id: i + 1,
+        sku,
+        name,
+        unit: unit || 'ชิ้น',
+        category: category || 'ทั่วไป',
+        imageUrl: _consFormatDriveImg(rawImg),
+        lastCounted: info.counted,
+        lastDateStr: info.dateStr,
+        lastCountedBy: info.countedBy
+      });
+    }
+  }
+  return { items };
+}
+
+function getStockCountingHistory(limit) {
+  const ss = _consGetSpreadsheet();
+  const sheet = _consGetStockHistorySheet(ss);
+  if (!sheet || sheet.getLastRow() <= 1) return [];
+
+  const lastRow = sheet.getLastRow();
+  const maxRows = limit || 2000;
+  const startRow = Math.max(2, lastRow - maxRows + 1);
+  const numRows = lastRow - startRow + 1;
+  const values = sheet.getRange(startRow, 1, numRows, 9).getValues();
+  const disp = sheet.getRange(startRow, 2, numRows, 1).getDisplayValues();
+  const history = [];
+
+  for (let i = 0; i < values.length; i++) {
+    const row = values[i];
+    const ts = row[1];
+    const dateStr = ts instanceof Date
+      ? Utilities.formatDate(ts, 'Asia/Bangkok', 'dd/MM/yyyy, HH:mm:ss')
+      : String(disp[i][0] || ts || '-');
+    const d = _consParseDate(ts instanceof Date ? ts : dateStr);
+    history.push({
+      seq: row[0] || (i + 1),
+      timestamp: dateStr,
+      rawTime: d ? d.getTime() : 0,
+      countedBy: String(row[2] || '-'),
+      sku: String(row[3] || '-'),
+      name: String(row[4] || '-'),
+      category: String(row[5] || '-'),
+      counted: (row[6] !== '' && !isNaN(row[6])) ? Number(row[6]) : 0,
+      unit: String(row[7] || 'ชิ้น'),
+      weekCycle: String(row[8] || '-')
+    });
+  }
+
+  history.sort((a, b) => (b.rawTime || 0) - (a.rawTime || 0));
+  return history;
+}
+
+function recordBatchStockCounting(stockPayload) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+    const ss = _consGetSpreadsheet();
+    const sheet = _consGetStockHistorySheet(ss);
+    if (!sheet) return { status: 'error', message: 'ไม่สามารถเข้าถึงชีท ประวัติการนับสต๊อค ได้' };
+
+    const items = (stockPayload && stockPayload.items) ? stockPayload.items : [];
+    if (!items.length) return { status: 'error', message: 'กรุณาระบุยอดตรวจนับอย่างน้อย 1 รายการ' };
+
+    const now = new Date();
+    const timestamp = Utilities.formatDate(now, 'Asia/Bangkok', 'dd/MM/yyyy, HH:mm:ss');
+    const firstDay = new Date(now.getFullYear(), 0, 1);
+    const weekNumber = Math.ceil((((now - firstDay) / 86400000) + firstDay.getDay() + 1) / 7);
+    const weekCycleStr = `W${weekNumber}/${now.getFullYear()}`;
+    const countedBy = String((stockPayload && stockPayload.countedBy) || 'ไม่ระบุผู้ตรวจนับ').trim();
+
+    const startRow = sheet.getLastRow() + 1;
+    const startSeq = Math.max(1, sheet.getLastRow());
+    const rowsToAppend = [];
+    let totalUnits = 0;
+    let itemsText = '';
+
+    items.forEach((it, idx) => {
+      const cnt = Number(it.counted) || 0;
+      totalUnits += cnt;
+      const unit = String(it.unit || 'ชิ้น');
+      rowsToAppend.push([
+        startSeq + idx, timestamp, countedBy, String(it.sku || '-'),
+        String(it.name || '-'), String(it.category || '-'), cnt, unit, weekCycleStr
+      ]);
+      itemsText += `${idx + 1}. [${it.sku || '-'}] ${it.name || '-'} = ${cnt.toLocaleString()} ${unit}\n`;
+    });
+
+    sheet.getRange(startRow, 2, rowsToAppend.length, 1).setNumberFormat('@');
+    sheet.getRange(startRow, 1, rowsToAppend.length, 9).setValues(rowsToAppend);
+
+    const msg =
+      `📊 [รายงานตรวจนับสต็อกประจำสัปดาห์]\n` +
+      `━━━━━━━━━━━━━━━━━━━━\n` +
+      `👤 ผู้ตรวจนับ: ${countedBy}\n` +
+      `📅 รอบสัปดาห์: ${weekCycleStr} (${timestamp})\n` +
+      `📦 รายการที่นับ: ${items.length} รายการ (รวม ${totalUnits.toLocaleString()} ชิ้น)\n` +
+      `━━━━━━━━━━━━━━━━━━━━\n` +
+      `${itemsText}` +
+      `━━━━━━━━━━━━━━━━━━━━\n` +
+      `✅ บันทึกลงชีท 'ประวัติการนับสต๊อค' เรียบร้อยแล้ว`;
+    _consPushLine(msg);
+
+    return { status: 'success', message: `บันทึกการตรวจนับสต็อก ${rowsToAppend.length} รายการเรียบร้อยแล้ว`, count: rowsToAppend.length };
+  } catch (err) {
+    return { status: 'error', message: 'บันทึกไม่สำเร็จ: ' + err.message };
+  } finally {
+    lock.releaseLock();
+  }
 }
