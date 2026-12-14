@@ -768,6 +768,176 @@
 
     .toast-box.success { border-left: 4px solid var(--green); color: var(--green); }
     .toast-box.error   { border-left: 4px solid var(--red);   color: var(--red-dark); }
+
+    .btn-pdf {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: linear-gradient(135deg, var(--red-dark), var(--red));
+      color: #fff;
+      font-family: var(--font);
+      font-size: .82rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px var(--red-glow);
+    }
+
+    .btn-pdf:hover { filter: brightness(1.06); }
+
+    /* ── A4 PRINT / SAVE AS PDF LAYOUT ── */
+    #printReportArea {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 12mm;
+      }
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body {
+        background: #fff !important;
+        color: #0f172a !important;
+        font-size: 9.5pt !important;
+      }
+      .app-shell, .modal-ov, .toast-wrap {
+        display: none !important;
+      }
+      #printReportArea {
+        display: block !important;
+        width: 100%;
+        color: #0f172a;
+      }
+      .pr-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        border-bottom: 1.5px solid #cbd5e1;
+        padding-bottom: 10px;
+        margin-bottom: 12px;
+        gap: 16px;
+      }
+      .pr-title {
+        font-size: 17pt;
+        font-weight: 800;
+        color: #dc2626 !important;
+        margin: 0 0 4px 0;
+        line-height: 1.2;
+      }
+      .pr-sub {
+        font-size: 9pt;
+        color: #334155;
+        font-weight: 600;
+      }
+      .pr-brand {
+        text-align: right;
+        font-size: 9pt;
+        color: #475569;
+        line-height: 1.5;
+        white-space: nowrap;
+      }
+      .pr-brand strong {
+        color: #0f172a;
+        font-weight: 800;
+      }
+      .pr-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 9pt;
+        margin-bottom: 20px;
+        border: 1px solid #cbd5e1;
+      }
+      .pr-table thead {
+        display: table-header-group;
+      }
+      .pr-table th {
+        background: #0f172a !important;
+        color: #ffffff !important;
+        font-weight: 700;
+        padding: 8px 9px;
+        border: 1px solid #1e293b;
+        text-align: left;
+        white-space: nowrap;
+      }
+      .pr-table td {
+        padding: 7px 9px;
+        border-bottom: 1px solid #e2e8f0;
+        border-left: none;
+        border-right: none;
+        vertical-align: middle;
+        color: #0f172a;
+      }
+      .pr-table tr {
+        page-break-inside: avoid;
+      }
+      .pr-sku {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-weight: 700;
+        color: #0f172a;
+        white-space: nowrap;
+      }
+      .pr-name {
+        font-weight: 700;
+        color: #0f172a;
+      }
+      .pr-cat {
+        color: #475569;
+        font-size: 8.6pt;
+      }
+      .pr-qty-red {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-weight: 800;
+        font-size: 10pt;
+        color: #dc2626 !important;
+        text-align: right;
+        white-space: nowrap;
+      }
+      .pr-week {
+        font-weight: 800;
+        color: #d97706 !important;
+        text-align: center;
+        white-space: nowrap;
+      }
+      .pr-sign-wrap {
+        border-top: 1.5px solid #cbd5e1;
+        padding-top: 22px;
+        margin-top: 18px;
+        page-break-inside: avoid;
+      }
+      .pr-sign-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 24px;
+      }
+      .pr-sign-box {
+        text-align: center;
+        font-size: 8.8pt;
+        color: #334155;
+        line-height: 1.6;
+      }
+      .pr-sign-top {
+        font-weight: 700;
+        color: #0f172a;
+        margin-bottom: 26px;
+      }
+      .pr-sign-role {
+        font-size: 8.2pt;
+        color: #64748b;
+        margin-top: 2px;
+      }
+      .pr-sign-date {
+        font-size: 8pt;
+        color: #64748b;
+        margin-top: 2px;
+      }
+    }
   </style>
 </head>
 
@@ -960,6 +1130,9 @@
               <div class="card-title" data-i18n="tabReqHist">ประวัติเบิก-จ่าย</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn-pdf" onclick="printReqPdf()">
+                <i class="fa-solid fa-file-pdf"></i> <span data-i18n="btnPrintPdf">พิมพ์ / Save PDF</span>
+              </button>
               <button type="button" class="btn-outline" onclick="exportReqCsv()">
                 <i class="fa-solid fa-file-csv"></i> CSV
               </button>
@@ -974,6 +1147,8 @@
               <i class="fa-solid fa-magnifying-glass"></i>
               <input type="text" id="reqHistSearch" class="form-input" placeholder="ค้นหาผู้เบิก, SKU, ชื่อสินค้า, วันที่..." oninput="renderReqHistory()">
             </div>
+            <input type="date" id="reqDateFrom" class="form-input" style="width:auto;" title="ตั้งแต่วันที่" onchange="renderReqHistory()">
+            <input type="date" id="reqDateTo" class="form-input" style="width:auto;" title="ถึงวันที่" onchange="renderReqHistory()">
           </div>
           <div id="reqHistContainer"></div>
         </div>
@@ -1001,6 +1176,9 @@
               <select id="weekFilterSelect" class="form-select" style="width:auto;min-width:130px;padding:7px 10px;font-size:.84rem;" onchange="renderCountHistory()">
                 <option value="">ทุกรอบสัปดาห์</option>
               </select>
+              <button type="button" class="btn-pdf" onclick="printCountPdf()">
+                <i class="fa-solid fa-file-pdf"></i> <span data-i18n="btnPrintPdf">พิมพ์ / Save PDF</span>
+              </button>
               <button type="button" class="btn-outline" onclick="exportCountCsv()">
                 <i class="fa-solid fa-file-csv"></i> CSV
               </button>
@@ -1015,6 +1193,8 @@
               <i class="fa-solid fa-magnifying-glass"></i>
               <input type="text" id="countHistSearch" class="form-input" placeholder="ค้นหาผู้ตรวจนับ, SKU, ชื่อสินค้า..." oninput="renderCountHistory()">
             </div>
+            <input type="date" id="countDateFrom" class="form-input" style="width:auto;" title="ตั้งแต่วันที่" onchange="renderCountHistory()">
+            <input type="date" id="countDateTo" class="form-input" style="width:auto;" title="ถึงวันที่" onchange="renderCountHistory()">
           </div>
           <div id="countHistContainer"></div>
         </div>
@@ -1052,6 +1232,9 @@
   <div class="toast-wrap" id="toastWrap">
     <div class="toast-box" id="toastBox"><span id="toastIcon">✅</span><span id="toastMsg"></span></div>
   </div>
+
+  <!-- ==================== A4 PRINT / PDF CONTAINER ==================== -->
+  <div id="printReportArea"></div>
 
   <script>
     'use strict';
@@ -1108,6 +1291,7 @@
         cartEmpty: 'ยังไม่มีรายการในตะกร้า กดเลือกรายการวัสดุทางซ้าย',
         lastCountLbl: 'นับล่าสุด',
         saving: 'กำลังบันทึก...',
+        btnPrintPdf: 'พิมพ์ / Save PDF',
       },
       my: {
         btnHome: 'ပင်မစာမျက်နှာ',
@@ -1144,6 +1328,7 @@
         cartEmpty: 'ရွေးထားသော ပစ္စည်း မရှိသေးပါ',
         lastCountLbl: 'နောက်ဆုံးရေတွက်',
         saving: 'သိမ်းဆည်းနေသည်...',
+        btnPrintPdf: 'PDF ထုတ်ရန် / ပရင့်',
       }
     };
 
@@ -1604,11 +1789,25 @@
         .getRequisitionHistory(2000);
     }
 
-    function renderReqHistory() {
-      const box = document.getElementById('reqHistContainer');
+    function getFilteredReqHistory() {
       const list = reqHistory || [];
       const q = (document.getElementById('reqHistSearch')?.value || '').trim().toLowerCase();
-      const filtered = q ? list.filter(r => (r.timestamp + ' ' + r.empId + ' ' + r.sku + ' ' + r.itemName + ' ' + r.remarks).toLowerCase().includes(q)) : list;
+      const fromVal = document.getElementById('reqDateFrom')?.value || '';
+      const toVal = document.getElementById('reqDateTo')?.value || '';
+      const fromMs = fromVal ? new Date(fromVal + 'T00:00:00').getTime() : null;
+      const toMs = toVal ? new Date(toVal + 'T23:59:59').getTime() : null;
+
+      return list.filter(r => {
+        if (fromMs !== null && r.rawTime && r.rawTime < fromMs) return false;
+        if (toMs !== null && r.rawTime && r.rawTime > toMs) return false;
+        if (!q) return true;
+        return (r.timestamp + ' ' + r.empId + ' ' + r.sku + ' ' + r.itemName + ' ' + r.remarks).toLowerCase().includes(q);
+      });
+    }
+
+    function renderReqHistory() {
+      const box = document.getElementById('reqHistContainer');
+      const filtered = getFilteredReqHistory();
 
       document.getElementById('kpiReqRows').textContent = filtered.length.toLocaleString();
       document.getElementById('kpiReqQty').textContent = filtered.reduce((s, r) => s + (Number(r.qty) || 0), 0).toLocaleString();
@@ -1656,16 +1855,27 @@
         .getStockCountingHistory(2000);
     }
 
-    function renderCountHistory() {
-      const box = document.getElementById('countHistContainer');
+    function getFilteredCountHistory() {
       const list = countHistory || [];
       const q = (document.getElementById('countHistSearch')?.value || '').trim().toLowerCase();
       const wk = document.getElementById('weekFilterSelect')?.value || '';
-      const filtered = list.filter(r => {
+      const fromVal = document.getElementById('countDateFrom')?.value || '';
+      const toVal = document.getElementById('countDateTo')?.value || '';
+      const fromMs = fromVal ? new Date(fromVal + 'T00:00:00').getTime() : null;
+      const toMs = toVal ? new Date(toVal + 'T23:59:59').getTime() : null;
+
+      return list.filter(r => {
         if (wk && r.weekCycle !== wk) return false;
+        if (fromMs !== null && r.rawTime && r.rawTime < fromMs) return false;
+        if (toMs !== null && r.rawTime && r.rawTime > toMs) return false;
         if (!q) return true;
         return (r.timestamp + ' ' + r.countedBy + ' ' + r.sku + ' ' + r.name + ' ' + r.weekCycle).toLowerCase().includes(q);
       });
+    }
+
+    function renderCountHistory() {
+      const box = document.getElementById('countHistContainer');
+      const filtered = getFilteredCountHistory();
 
       document.getElementById('kpiCountRows').textContent = filtered.length.toLocaleString();
 
@@ -1709,10 +1919,169 @@
     }
 
     function exportCountCsv() {
-      if (!countHistory || !countHistory.length) return showToast('ไม่มีข้อมูลสำหรับส่งออก', 'error', 1800);
+      const filtered = getFilteredCountHistory();
+      if (!filtered.length) return showToast('ไม่มีข้อมูลสำหรับส่งออก', 'error', 1800);
       _downloadCsv('stock_counting_history.csv',
         ['สัปดาห์', 'วัน-เวลา', 'ผู้ตรวจนับ', 'SKU', 'ชื่อสินค้า', 'หมวดหมู่', 'นับได้จริง', 'หน่วย'],
-        countHistory.map(r => [r.weekCycle, r.timestamp, r.countedBy, r.sku, r.name, r.category, r.counted, r.unit]));
+        filtered.map(r => [r.weekCycle, r.timestamp, r.countedBy, r.sku, r.name, r.category, r.counted, r.unit]));
+    }
+
+    /* ── PRINT / SAVE AS PDF (A4 LANDSCAPE MANAGER REPORT) ── */
+    function _nowThaiFullLabel() {
+      const d = new Date();
+      const months = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear() + 543} เวลา ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function _fmtIsoToThaiSlash(iso) {
+      if (!iso) return '';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${parseInt(y, 10) + 543}`;
+    }
+
+    function _buildSignatureHtml(leftRoleThai, leftRoleEn) {
+      return `
+        <div class="pr-sign-wrap">
+          <div class="pr-sign-row">
+            <div class="pr-sign-box">
+              <div class="pr-sign-top">ลงชื่อ ...........................................................</div>
+              <div>( ........................................................... )</div>
+              <div class="pr-sign-role">${leftRoleThai} (${leftRoleEn})</div>
+              <div class="pr-sign-date">วันที่: ......./......./.......</div>
+            </div>
+            <div class="pr-sign-box">
+              <div class="pr-sign-top">ลงชื่อ ...........................................................</div>
+              <div>( ........................................................... )</div>
+              <div class="pr-sign-role">หัวหน้างาน (Supervisor / Checked By)</div>
+              <div class="pr-sign-date">วันที่: ......./......./.......</div>
+            </div>
+            <div class="pr-sign-box">
+              <div class="pr-sign-top">ลงชื่อ ...........................................................</div>
+              <div>( ........................................................... )</div>
+              <div class="pr-sign-role">ผู้จัดการฝ่าย / ผู้อนุมัติ (Manager / Approved By)</div>
+              <div class="pr-sign-date">วันที่: ......./......./.......</div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function printReqPdf() {
+      const list = getFilteredReqHistory();
+      if (!list.length) return showToast('ไม่มีข้อมูลสำหรับพิมพ์รายงาน', 'error', 2000);
+
+      const fromVal = document.getElementById('reqDateFrom')?.value || '';
+      const toVal = document.getElementById('reqDateTo')?.value || '';
+      const periodText = (fromVal || toVal)
+        ? `ช่วงวันที่: ${_fmtIsoToThaiSlash(fromVal) || 'เริ่มต้น'} ถึง ${_fmtIsoToThaiSlash(toVal) || 'ปัจจุบัน'}`
+        : 'ช่วงวันที่: ข้อมูลทั้งหมด';
+      const totalQty = list.reduce((s, r) => s + (Number(r.qty) || 0), 0);
+      const uniqueEmps = [...new Set(list.map(r => r.empId).filter(x => x && x !== '-'))];
+      const empSummary = uniqueEmps.length === 1 ? uniqueEmps[0] : (uniqueEmps.length > 1 ? `${uniqueEmps[0]} (+${uniqueEmps.length - 1})` : operatorName);
+
+      const rowsHtml = list.map((r, i) => `
+        <tr>
+          <td style="text-align:center;color:#64748b;width:48px;">${i + 1}</td>
+          <td style="white-space:nowrap;font-size:8.4pt;color:#475569;">${_esc(r.timestamp)}</td>
+          <td class="pr-sku">${_esc(r.sku)}</td>
+          <td class="pr-name">${_esc(r.itemName)}</td>
+          <td class="pr-cat">${_esc(r.category)}</td>
+          <td class="pr-qty-red">${Number(r.qty || 0).toLocaleString()}</td>
+          <td style="text-align:center;">${_esc(r.unit)}</td>
+          <td style="font-size:8.4pt;">${_esc(r.empId)}</td>
+          <td class="pr-cat">${_esc(r.remarks)}</td>
+        </tr>`).join('');
+
+      document.getElementById('printReportArea').innerHTML = `
+        <div class="pr-header">
+          <div>
+            <h1 class="pr-title">รายงานสรุปการเบิก-จ่ายวัสดุสิ้นเปลือง</h1>
+            <div class="pr-sub">รอบการเบิกจ่าย: <strong>${_esc(periodText)}</strong> | วัน-เวลาพิมพ์เอกสาร: ${_esc(_nowThaiFullLabel())}</div>
+          </div>
+          <div class="pr-brand">
+            <div>ผู้ขอเบิก/ผู้พิมพ์: <strong>${_esc(empSummary)}</strong></div>
+            <div>รายการทั้งหมด: <strong>${list.length.toLocaleString()} รายการ</strong> (รวม <strong>${totalQty.toLocaleString()} ชิ้น</strong>)</div>
+          </div>
+        </div>
+        <table class="pr-table">
+          <thead>
+            <tr>
+              <th style="text-align:center;width:48px;">ลำดับ</th>
+              <th>วัน-เวลา</th>
+              <th>รหัส SKU</th>
+              <th>ชื่อรายการพัสดุ</th>
+              <th>หมวดหมู่</th>
+              <th style="text-align:right;">จำนวนเบิก</th>
+              <th style="text-align:center;">หน่วย</th>
+              <th>ผู้เบิก</th>
+              <th>หมายเหตุ</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        ${_buildSignatureHtml('ผู้จัดทำรายงาน', 'Prepared By')}`;
+
+      setTimeout(() => window.print(), 140);
+    }
+
+    function printCountPdf() {
+      const list = getFilteredCountHistory();
+      if (!list.length) return showToast('ไม่มีข้อมูลสำหรับพิมพ์รายงาน', 'error', 2000);
+
+      // เรียงลำดับ 1..N ตามลำดับที่บันทึก (เหมือนไฟล์ตัวอย่าง)
+      const ordered = [...list].sort((a, b) => (Number(a.seq) || 0) - (Number(b.seq) || 0));
+
+      const wk = document.getElementById('weekFilterSelect')?.value || '';
+      const fromVal = document.getElementById('countDateFrom')?.value || '';
+      const toVal = document.getElementById('countDateTo')?.value || '';
+      let periodLabel = wk || (ordered[0] && ordered[0].weekCycle ? ordered[0].weekCycle : 'ทั้งหมด');
+      if (fromVal || toVal) {
+        periodLabel = `ช่วงวันที่: ${_fmtIsoToThaiSlash(fromVal) || 'เริ่มต้น'} ถึง ${_fmtIsoToThaiSlash(toVal) || 'ปัจจุบัน'}`;
+      }
+
+      const totalCounted = ordered.reduce((s, r) => s + (Number(r.counted) || 0), 0);
+      const uniqueAuditors = [...new Set(ordered.map(r => r.countedBy).filter(x => x && x !== '-'))];
+      const auditorLabel = uniqueAuditors.length ? uniqueAuditors.join(', ') : operatorName;
+
+      const rowsHtml = ordered.map((r, i) => `
+        <tr>
+          <td style="text-align:center;color:#64748b;width:48px;">${i + 1}</td>
+          <td class="pr-sku">${_esc(r.sku)}</td>
+          <td class="pr-name">${_esc(r.name)}</td>
+          <td class="pr-cat">${_esc(r.category)}</td>
+          <td class="pr-qty-red">${Number(r.counted || 0).toLocaleString()}</td>
+          <td style="text-align:center;">${_esc(r.unit)}</td>
+          <td class="pr-week">${_esc(r.weekCycle)}</td>
+        </tr>`).join('');
+
+      document.getElementById('printReportArea').innerHTML = `
+        <div class="pr-header">
+          <div>
+            <h1 class="pr-title">รายงานสรุปการตรวจนับสต็อกคงเหลือประจำสัปดาห์</h1>
+            <div class="pr-sub">รอบการตรวจนับ: <strong>${_esc(periodLabel)}</strong> | วัน-เวลาพิมพ์เอกสาร: ${_esc(_nowThaiFullLabel())}</div>
+          </div>
+          <div class="pr-brand">
+            <div>ผู้ตรวจนับ: <strong>${_esc(auditorLabel)}</strong></div>
+            <div>รายการทั้งหมด: <strong>${ordered.length.toLocaleString()} รายการ</strong> (รวม <strong>${totalCounted.toLocaleString()} ชิ้น</strong>)</div>
+          </div>
+        </div>
+        <table class="pr-table">
+          <thead>
+            <tr>
+              <th style="text-align:center;width:52px;">ลำดับ</th>
+              <th style="width:120px;">รหัส SKU</th>
+              <th>ชื่อรายการพัสดุ</th>
+              <th style="width:170px;">หมวดหมู่</th>
+              <th style="text-align:right;width:105px;">ยอดนับได้จริง</th>
+              <th style="text-align:center;width:80px;">หน่วย</th>
+              <th style="text-align:center;width:100px;">รอบสัปดาห์</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        ${_buildSignatureHtml('ผู้ตรวจนับสต็อก', 'Auditor / Prepared By')}`;
+
+      setTimeout(() => window.print(), 140);
     }
 
     /* ── TOAST ── */

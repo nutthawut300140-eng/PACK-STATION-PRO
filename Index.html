@@ -47,6 +47,11 @@
       padding: 0;
     }
 
+    html, body {
+      width: 100%;
+      min-width: 100%;
+    }
+
     body {
       font-family: var(--font);
       font-size: 16px;
@@ -126,11 +131,12 @@
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 12px;
+      flex-wrap: wrap;
+      gap: 10px 12px;
     }
 
     .hero-brand {
-      min-width: 0;
+      min-width: 190px;
       flex: 1;
     }
 
@@ -1977,10 +1983,10 @@
 
           <div class="field-group">
             <label class="field-label" data-i18n="lblReceiver">ชื่อผู้รับ-ส่งเอกสาร</label>
-            <div class="staff-chips" id="staffChipsWrap"></div>
-            <input type="text" id="billReceiverInput" class="form-input form-lock"
-              data-i18n-placeholder="phReceiver" placeholder="หรือพิมพ์ชื่อใหม่ (ระบบจะจำไว้เป็นปุ่มลัด)"
-              oninput="renderStaffChips()">
+            <select id="billReceiverInput" class="form-input form-lock" onchange="onReceiverSelectChange()"></select>
+            <input type="text" id="billReceiverCustom" class="form-input form-lock"
+              style="display:none;margin-top:8px;"
+              data-i18n-placeholder="phReceiver" placeholder="พิมพ์ชื่อผู้รับ-ส่งเอกสาร...">
           </div>
 
           <div class="field-group">
@@ -2487,8 +2493,7 @@
 
       // Remember last receiver name
       const savedReceiver = _lsGet(RECEIVER_KEY) || DEFAULT_STAFF[0];
-      document.getElementById('billReceiverInput').value = savedReceiver;
-      renderStaffChips();
+      renderStaffChips(savedReceiver);
       updateRoundSumBar();
 
       setCurrentTime(true);
@@ -2583,18 +2588,20 @@
       }
     }
 
-    /* ── Staff Quick Chips ── */
+    /* ── Staff Receiver Dropdown ── */
     function getSavedStaffList() {
       try {
-        const raw = JSON.parse(localStorage.getItem(RECEIVER_LIST_KEY) || '[]');
-        const merged = [...DEFAULT_STAFF];
-        if (Array.isArray(raw)) {
-          raw.forEach(n => {
-            const name = String(n || '').trim();
-            if (name && !merged.includes(name)) merged.push(name);
-          });
-        }
-        return merged.slice(0, 8);
+        const raw = JSON.parse(_lsGet(RECEIVER_LIST_KEY) || '[]');
+        const merged = [];
+        const addUnique = n => {
+          const name = String(n || '').trim();
+          if (name && !merged.includes(name)) merged.push(name);
+        };
+        (_loginUsers || []).forEach(u => addUnique(u.name));
+        DEFAULT_STAFF.forEach(addUnique);
+        if (Array.isArray(raw)) raw.forEach(addUnique);
+        if (_currentUser) addUnique(_currentUser);
+        return merged;
       } catch (e) {
         return [...DEFAULT_STAFF];
       }
@@ -2603,33 +2610,51 @@
     function rememberStaffName(name) {
       const clean = String(name || '').trim();
       if (!clean) return;
-      localStorage.setItem(RECEIVER_KEY, clean);
+      _lsSet(RECEIVER_KEY, clean);
       const list = getSavedStaffList();
       if (!list.includes(clean)) {
         list.push(clean);
-        localStorage.setItem(RECEIVER_LIST_KEY, JSON.stringify(list));
+        _lsSet(RECEIVER_LIST_KEY, JSON.stringify(list));
       }
-      renderStaffChips();
+      renderStaffChips(clean);
     }
 
-    function renderStaffChips() {
-      const wrap = document.getElementById('staffChipsWrap');
-      const inp = document.getElementById('billReceiverInput');
-      if (!wrap) return;
-      const cur = (inp ? inp.value : '').trim();
+    function renderStaffChips(selectedName) {
+      const sel = document.getElementById('billReceiverInput');
+      if (!sel) return;
+      const cur = selectedName !== undefined ? String(selectedName || '').trim() : (sel.value || '').trim();
       const list = getSavedStaffList();
-      wrap.innerHTML = list.map(name => {
-        const safeJs = name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-        const active = cur === name ? ' active' : '';
-        return `<button type="button" class="staff-chip form-lock${active}" onclick="pickStaffChip('${safeJs}')">${_escHtml(name)}</button>`;
-      }).join('');
+      if (cur && cur !== '__OTHER__' && !list.includes(cur)) list.unshift(cur);
+      const otherLabel = currentLang === 'my' ? 'အခြား (ကိုယ်တိုင်ရိုက်ထည့်)...' : 'อื่นๆ (ระบุเอง)...';
+      sel.innerHTML = list.map(name => `<option value="${_escHtml(name)}">${_escHtml(name)}</option>`).join('')
+        + `<option value="__OTHER__">${_escHtml(otherLabel)}</option>`;
+      if (cur && (list.includes(cur) || cur === '__OTHER__')) {
+        sel.value = cur;
+      } else if (list.length > 0) {
+        sel.value = list[0];
+      }
+      onReceiverSelectChange();
     }
 
-    function pickStaffChip(name) {
-      const inp = document.getElementById('billReceiverInput');
-      if (inp) inp.value = name;
-      _lsSet(RECEIVER_KEY, name);
-      renderStaffChips();
+    function onReceiverSelectChange() {
+      const sel = document.getElementById('billReceiverInput');
+      const customInp = document.getElementById('billReceiverCustom');
+      if (!sel || !customInp) return;
+      const isOther = sel.value === '__OTHER__';
+      customInp.style.display = isOther ? 'block' : 'none';
+      if (isOther) {
+        customInp.focus();
+      } else if (sel.value) {
+        _lsSet(RECEIVER_KEY, sel.value);
+      }
+    }
+
+    function getSelectedReceiverName() {
+      const sel = document.getElementById('billReceiverInput');
+      const customInp = document.getElementById('billReceiverCustom');
+      if (!sel) return '';
+      if (sel.value === '__OTHER__') return (customInp ? customInp.value : '').trim();
+      return (sel.value || '').trim();
     }
 
     /* ── Breakdown Popup Modal (Sub-Channels) ── */
@@ -2802,7 +2827,7 @@
       const total = provincial + online;
       if (!_timeManual) setCurrentTime(false);
       const time = (timeEl.value || '').trim();
-      const receiver = (recEl.value || '').trim();
+      const receiver = getSelectedReceiverName();
       const note = (noteEl.value || '').trim();
       const dateStr = getSelectedDateStr();
       const provDetail = formatBreakdownText(_provBreakdown, PROV_CHANNELS);
@@ -2815,11 +2840,14 @@
       }
       if (!receiver) {
         showToast(L.toastNeedReceiver, 'error', 2400);
-        recEl.focus();
+        const target = recEl.value === '__OTHER__' ? document.getElementById('billReceiverCustom') : recEl;
+        if (target) target.focus();
         return;
       }
 
       rememberStaffName(receiver);
+      const customEl = document.getElementById('billReceiverCustom');
+      if (customEl) customEl.value = '';
 
       btn.disabled = true;
       btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>${_escHtml(L.btnSaving)}</span>`;
@@ -2903,8 +2931,8 @@
         return;
       }
 
-      // แสดงเป็นตารางเหมือนสมุดจด (เรียงรอบล่าสุดไว้บนสุด)
-      const ordered = [...rows].reverse();
+      // แสดงเป็นตารางเหมือนสมุดจด (เรียงลำดับที่ 1 จากด้านบนลงล่าง)
+      const ordered = [...rows].sort((a, b) => (a.roundNo || 0) - (b.roundNo || 0));
       let trHtml = '';
       ordered.forEach(item => {
         const provCell = item.provincial > 0
@@ -3300,6 +3328,7 @@
             _selectedLoginUser = _loginUsers[0].name;
           }
           renderLoginUsers();
+          renderStaffChips();
         })
         .withFailureHandler(() => {
           if (refIco) refIco.classList.remove('fa-spin');
@@ -3413,14 +3442,16 @@
 
     function onLoginReady() {
       document.getElementById('loginOverlay').classList.remove('show');
-      // เติมชื่อผู้รับ-ส่งเอกสารเป็นชื่อพนักงานที่ล็อกอินให้อัตโนมัติ
-      const recEl = document.getElementById('billReceiverInput');
-      if (recEl && _currentUser) {
-        recEl.value = _currentUser;
+      // เติมชื่อผู้รับ-ส่งเอกสารเป็นชื่อพนักงานที่ล็อกอินให้อัตโนมัติใน Dropdown
+      if (_currentUser) {
         rememberStaffName(_currentUser);
+      } else {
+        renderStaffChips();
       }
       applyRoleUI();
       loadBillRounds();
+      // โหลดรายชื่อพนักงานทั้งหมดจากแท็บ User มาเติมใน Dropdown ด้วย
+      if (_loginUsers.length === 0) fetchLoginUsers(false);
     }
 
     function applyRoleUI() {
