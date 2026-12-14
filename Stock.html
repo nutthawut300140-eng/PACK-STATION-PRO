@@ -794,10 +794,6 @@
               <span id="operatorNameLbl">—</span>
               <i class="fa-solid fa-pen" style="font-size:.66rem;opacity:.6;"></i>
             </button>
-            <button type="button" class="btn-back" onclick="openStockReport()">
-              <i class="fa-solid fa-chart-column"></i>
-              <span>Stock Report</span>
-            </button>
             <button type="button" class="icon-circle-btn" onclick="toggleLang()" title="เปลี่ยนภาษา">
               <span id="langFlag" class="fi fi-mm" style="width:34px;height:34px;background-size:cover;display:block;"></span>
             </button>
@@ -1173,9 +1169,6 @@
     /* ── Navigation ── */
     function goHome() {
       google.script.run.withSuccessHandler(url => { window.top.location.href = url; }).getScriptUrl();
-    }
-    function openStockReport() {
-      google.script.run.withSuccessHandler(url => { window.top.location.href = url; }).getStockReportUrl();
     }
 
     function switchTab(tab) {

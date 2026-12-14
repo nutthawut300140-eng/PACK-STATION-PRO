@@ -1867,10 +1867,6 @@
             <i class="fa-solid fa-chart-line"></i>
             <span data-i18n="navDash">Dashboard</span>
           </button>
-          <button class="nav-pill" onclick="openStockReport()">
-            <i class="fa-solid fa-file-lines"></i>
-            <span data-i18n="navReport">Stock Report</span>
-          </button>
         </nav>
       </div>
     </header>
@@ -2549,9 +2545,6 @@
     }
     function openStock() {
       google.script.run.withSuccessHandler(url => { window.top.location.href = url; }).getStockUrl(_currentUser || '');
-    }
-    function openStockReport() {
-      google.script.run.withSuccessHandler(url => { window.top.location.href = url; }).getStockReportUrl();
     }
 
     /* ── Language Switching ── */

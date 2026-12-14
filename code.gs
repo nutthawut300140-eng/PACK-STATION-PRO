@@ -80,13 +80,6 @@ function doGet(e) {
       .addMetaTag('viewport', 'width=device-width, initial-scale=1');
   }
 
-  if (page === 'stockreport') {
-    return HtmlService.createTemplateFromFile('StockReport').evaluate()
-      .setTitle('Stock Report · Pack Station Pro')
-      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
-      .addMetaTag('viewport', 'width=device-width, initial-scale=1');
-  }
-
   if (page === 'stock') {
     const boxParam = (e && e.parameter && e.parameter.box) ? e.parameter.box : '';
     const userParam = (e && e.parameter && e.parameter.user) ? e.parameter.user : '';
@@ -119,10 +112,6 @@ function getStockUrl(userName) {
   const base = ScriptApp.getService().getUrl() + '?page=stock';
   if (userName) return base + '&user=' + encodeURIComponent(String(userName).trim());
   return base;
-}
-
-function getStockReportUrl() {
-  return ScriptApp.getService().getUrl() + '?page=stockreport';
 }
 
 
@@ -1329,110 +1318,6 @@ function saveBoxImageUrl(payload) {
   sheet.getRange(targetRow, 6).setValue(imageUrl); // [COL-SKITEM] Col F (6) — URL รูปภาพ
 
   return { success: true };
-}
-
-
-// ============================================================
-// getStockReport — อ่านชีต Stock และ StockLog
-//
-// ⚠️ [COL-STOCK] ถ้าเลื่อน/เพิ่มคอลัมน์ในชีต Stock → แก้ index ด้านล่าง:
-//   r[0] = Col A วันที่
-//   r[1] = Col B รหัสกล่อง
-//   r[2] = Col C นับจริง
-//   r[3] = Col D รับ/จ่าย
-//   r[4] = Col E คงเหลือ
-// ============================================================
-function getStockReport() {
-  const ss = SpreadsheetApp.openById('111gm0jrqvqeVO7p1jmWAjvQKqQ2XekEETUaUDJPFs-A');
-  
-  // 1. อ่านเกณฑ์ และ master items (StockItems) สำหรับจุดสั่งซื้อ
-  const threshMap = {};
-  const masterNames = [];
-  const refSheet = ss.getSheetByName('StockItems');
-  if (refSheet && refSheet.getLastRow() >= 2) {
-    const refs = refSheet.getRange(2, 1, refSheet.getLastRow() - 1, 7).getValues();
-    refs.forEach(r => {
-      const name = String(r[0] || '').trim();
-      if (name) {
-        masterNames.push(name);
-        const preset = STOCK_ITEM_PRESETS[name];
-        threshMap[name] = {
-          desc: String(r[1] || '').trim() || (preset ? preset.desc : ''),
-          green: Number(r[2]) || 500,
-          amber: Number(r[3]) || 300,
-          unit: String(r[4] || '').trim() || (preset ? preset.unit : 'ชิ้น'),
-          category: String(r[6] || '').trim() || (preset ? preset.category : 'อื่นๆ')
-        };
-      }
-    });
-  }
-
-  // 2. อ่านข้อมูลล่าสุด (Stock)
-  const stockSheet = ss.getSheetByName('Stock');
-  const stockMap = {};
-  if (stockSheet && stockSheet.getLastRow() >= 2) {
-    const raw = stockSheet.getRange(2, 1, stockSheet.getLastRow() - 1, 5).getValues();
-    raw.forEach(r => {
-      const name = String(r[1] || '').trim();
-      if (!name) return;
-      const dateRaw = r[0];
-      let dateStr = '';
-      if (dateRaw instanceof Date && !isNaN(dateRaw)) {
-        dateStr = `${String(dateRaw.getDate()).padStart(2, '0')}/${String(dateRaw.getMonth() + 1).padStart(2, '0')}/${dateRaw.getFullYear()}`;
-      } else {
-        dateStr = String(dateRaw || '').trim();
-      }
-      stockMap[name] = {
-        date: dateStr,
-        name,
-        counted: Number(r[2]) || 0,
-        delta: Number(r[3]) || 0,
-        remaining: Number(r[4]) || 0,
-      };
-    });
-  }
-
-  // รวมรายการทั้งหมดจาก StockItems และ Stock
-  const itemNames = new Set([...masterNames, ...Object.keys(stockMap)]);
-  const currentRows = Array.from(itemNames).map(name => {
-    const t = threshMap[name] || {};
-    const s = stockMap[name] || {};
-    return {
-      date: s.date || '',
-      name: name,
-      desc: t.desc || '',
-      category: t.category || 'อื่นๆ',
-      unit: t.unit || 'ชิ้น',
-      counted: s.counted || 0,
-      delta: s.delta || 0,
-      remaining: s.remaining || 0
-    };
-  });
-
-  // 3. อ่านประวัติการเคลื่อนไหว (StockLog) เพื่อหาค่าเฉลี่ยและ Max Day
-  const logSheet = ss.getSheetByName('StockLog');
-  let logRows = [];
-  if (logSheet && logSheet.getLastRow() >= 2) {
-    const rawLogs = logSheet.getRange(2, 1, logSheet.getLastRow() - 1, 5).getValues();
-    rawLogs.forEach(r => {
-      const name = String(r[1] || '').trim();
-      if (!name) return;
-      const dateRaw = r[0];
-      let dateStr = '';
-      if (dateRaw instanceof Date && !isNaN(dateRaw)) {
-        dateStr = `${String(dateRaw.getDate()).padStart(2, '0')}/${String(dateRaw.getMonth() + 1).padStart(2, '0')}/${dateRaw.getFullYear()}`;
-      } else {
-        dateStr = String(dateRaw || '').trim();
-      }
-      logRows.push({
-        date: dateStr,
-        name,
-        delta: Number(r[3]) || 0, // ค่าการใช้ (ติดลบคือเบิกออก)
-      });
-    });
-  }
-
-  return { rows: currentRows, logs: logRows, thresh: threshMap };
 }
 
 
